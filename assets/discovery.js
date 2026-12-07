@@ -66,7 +66,7 @@ export function overpassQuery(market,city,role) {
         const area="("+[Math.max(south,lat-.043),Math.max(west,lon-.056),Math.min(north,lat+.043),Math.min(east,lon+.056)]
             .map(value=>value.toFixed(4)).join(",")+")";
         return (tags[role]||tags.all).map(tag=>"node"+tag+area+";").join("");
-    }).join("")+");out 420;";
+    }).join("")+");out meta 420;";
 }
 function resolveLocation(row,market,city){
     const lat=Number(row.lat??row.center?.lat);
@@ -91,7 +91,7 @@ export function osmCandidates(payload, market, city, excluded) {
         return [{
             id:"osm-"+item.type+"-"+item.id,name,market:location.market,city:location.id,role,category:mapTag(category),
             website,address:mapTag(address),
-            source:"osm",source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,
+            source:"osm",source_url:"https://www.openstreetmap.org/"+item.type+"/"+item.id,sourceDate:mapTag(item.timestamp),
             detail:words.strict.test(name+" "+category)?"有硬盒／内衬相关描述":"名称或地图分类相关"
         }];
     });
@@ -105,7 +105,7 @@ export function directoryCandidates(payload,market,city,excluded) {
             blockedSupplier(name,website)||words.irrelevant.test(name+" "+category.replaceAll("_"," "))) return [];
         const role=inferRole(name,category);
         if(!role||!Object.hasOwn(labels,role)) return [];
-        return [{...row,id:"ov-"+row.id,name,role,website,source:"overture",
+        return [{...row,id:"ov-"+row.id,name,role,website,source:"overture",sourceVersion:mapTag(payload.release),
             source_url:safeURL(row.source_url),detail:words.strict.test(name+" "+row.category)?"有硬盒／内衬相关描述":"名称或开放目录分类相关"}];
     });
 }
@@ -122,11 +122,13 @@ export function consolidate(rows,role,term,excluded=new Set()){
         if(excluded.has(company)) continue;
         const id=company+"|"+row.city;
         const previous=results.get(id);
+        const evidenceDate={source:row.source,date:row.sourceDate||"",version:row.sourceVersion||"",checked:row.checkedAt||""};
         if(!previous){
-            results.set(id,{...row,sources:[row.source],ids:[row.id]});
+            results.set(id,{...row,sources:[row.source],ids:[row.id],dateSources:[evidenceDate]});
         }else{
             previous.sources=[...new Set([...previous.sources,row.source])];
             previous.ids=[...new Set([...previous.ids,row.id])];
+            if(!previous.dateSources.some(item=>item.source===evidenceDate.source&&item.date===evidenceDate.date&&item.version===evidenceDate.version)) previous.dateSources.push(evidenceDate);
             if(!previous.website&&row.website) previous.website=row.website;
             if(!previous.address&&row.address) previous.address=row.address;
             if(!previous.source_url&&row.source_url) previous.source_url=row.source_url;
@@ -186,6 +188,9 @@ export function toLead(row){
         id:"discovery-"+row.id,company_name:row.name,market:row.market,buyer_type:row.role,
         city:row.city,website:row.website,source_url:isSameOrigin?"":indexSourceURL(row),
         role_status:"unknown",contact_basis:"public_only",fit:8,contact:3,
+        source_date:row.sourceDate||row.dateSources?.find(item=>item.date)?.date||"",
+        source_version:row.sourceVersion||row.dateSources?.find(item=>item.version)?.version||"",
+        checked_at:row.checkedAt||"",
         notes:"自动发现 · "+(row.sources||[row.source]).map(x=>x==="osm"?"OpenStreetMap":"Overture Maps").join(" + ")+"。\n"+row.detail+
             "。待核登记、规模、采购意图、企业归属和沟通授权。\n"+(row.address||"")
     };
@@ -220,7 +225,8 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
         mapEndpoint(market)+"?data="+encodeURIComponent(overpassQuery(market,mapCity,role)),
         {cache:"no-store"},16000).then(payload=>{
             if(payload.remark&&!payload.elements?.length) throw Error("地图稍后可用");
-            return {rows:osmCandidates(payload,market,mapCity,excluded),timestamp:payload.osm3s?.timestamp_osm_base};
+            const checkedAt=new Date().toISOString();
+            return {rows:osmCandidates(payload,market,mapCity,excluded).map(row=>({...row,checkedAt})),timestamp:payload.osm3s?.timestamp_osm_base};
         })
     ]):Promise.resolve([]);
     const replies=await Promise.allSettled(files.map(file=>requestJSON(new URL("./"+file.file,import.meta.url),{cache:"no-store"},13000)));
@@ -233,12 +239,13 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
             return;
         }
         const payload=response.value;
-        const list=file.markets.filter(code=>inMarket(market,code)).flatMap(code=>directoryCandidates(payload,code,city,excluded));
+        const checkedAt=new Date().toISOString();
+        const list=file.markets.filter(code=>inMarket(market,code)).flatMap(code=>directoryCandidates(payload,code,city,excluded)).map(row=>({...row,checkedAt}));
         raw=raw.concat(list);
         notices.push({source:"overture",label:country?"":file.label,code:country?market:"",ok:true,count:list.length,release:payload.release});
     });
     if(mapCity&&notices.some(item=>item.ok)){
-        onIndex?.({rows:consolidate(raw,role,term,excluded),notices:[...notices,{source:"osm",code:market,city:mapCity,pending:true}]});
+        onIndex?.({rows:consolidate(raw,role,term,excluded),notices:[...notices,{source:"osm",code:market,city:mapCity,pending:true}],time:new Date().toISOString()});
     }
     const [map]=await mapSearch;
     if(map){

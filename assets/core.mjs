@@ -120,7 +120,7 @@ export function extractBusiness(raw) {
     return {company_name,website:safeURL(website.replace(/[).,;]+$/,"")),email:emails[0]||"",phone};
 }
 const inputFields = [
-    "id","market","company_name","website","buyer_type","city","email","phone","source_url","next_step","notes","stage","next_date",
+    "id","market","company_name","website","buyer_type","city","email","phone","source_url","source_date","source_version","checked_at","next_step","notes","stage","next_date",
     "legal_id","registration_status","registration_evidence","ownership","ownership_evidence","role_status",
     "employees_upper","employees_evidence","annual_revenue_aud_upper","revenue_evidence","local_size_status","trade_scope_evidence","size_signal",
     "fit","demand","contact","activity","buyer_role","contact_basis","contact_channel","permission_evidence","scope_match"
@@ -135,6 +135,9 @@ export function normalizeLead(raw) {
     row.company_name=row.company_name.slice(0,200);
     row.id=/^[\w-]{1,80}$/.test(row.id)?row.id:uid();
     row.website=safeURL(row.website); row.source_url=safeURL(row.source_url);
+    row.source_date=Number.isFinite(Date.parse(row.source_date))?row.source_date.slice(0,36):"";
+    row.checked_at=Number.isFinite(Date.parse(row.checked_at))?row.checked_at.slice(0,36):"";
+    row.source_version=row.source_version.slice(0,48);
     row.email=cleanEmail(row.email.replace(/^[’']/,"").split(" | ")[0]);
     row.phone=row.phone.replace(/^[’']/,"").split(" | ")[0].slice(0,100);
     row.stage=inSet(row.stage,Object.keys(stages),"new");
