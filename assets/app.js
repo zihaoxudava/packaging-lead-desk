@@ -408,13 +408,16 @@ function smartRows(){
         '<dl class="rq-details"><div><dt>数量</dt><dd>'+esc(row.quantity||"未披露")+'</dd></div><div><dt>日期</dt><dd>'+
         esc(row.posted||row.deadline||"未披露")+'</dd></div><div><dt>需求</dt><dd>'+esc(row.specs||row.summary)+'</dd></div></dl>'+
         '<div class="actions">'+external(row.url,"查阅采购原帖")+'</div></article>';
+    const watch=companies.filter(row=>row.role==="re_exporter").length;
     return status+missing+(!count?empty("当前没有匹配证据","可以调整市场或证据类型。"):'<div class="section-head"><div><h2>筛出 '+count+
-        ' 条</h2><p class="record-meta">'+companies.length+' 家场景匹配 · '+requests.length+' 条平台询价 · '+official.length+' 条官网有效采购</p></div>'+
+        ' 条</h2><p class="record-meta">'+(companies.length-watch)+' 家礼盒场景候选'+(watch?" · "+watch+" 家转口方向待核":"")+
+        ' · '+requests.length+' 条平台询价 · '+official.length+' 条官网有效采购</p></div>'+
         action("export-intel","下载结果 CSV","button secondary compact")+'</div><div class="search-body">'+
         official.map(row=>card(row,true)).join("")+requests.map(row=>card(row,false)).join("")+companies.map(smartCard).join("")+'</div>');
 }
 function liveIntel(){
     const current=intel.search;
+    if(!["all","company"].includes(filters.smartType)) return "";
     if(intel.busy) return '<p class="note" role="status">正在联网查目录与地图，并匹配最近一批官网记录。</p>';
     if(!current||current.market!==filters.smartMarket) return "";
     if(current.error) return info("本次联网搜索失败。下方的已有筛选结果仍可查看。");
@@ -439,6 +442,7 @@ async function runIntel(){
     if(intel.busy) return;
     const market=filters.smartMarket;
     intel.busy=true;
+    if(!["all","company"].includes(filters.smartType)) filters.smartType="all";
     render(false);
     try{
         const result=await searchBusinesses({market,city:"",role:"all",term:""});
@@ -675,7 +679,7 @@ document.addEventListener("input",event=>{
     const {filter}=event.target.dataset;
     if(filter){
         filters[filter]=event.target.value;
-        if((filter==="market"&&route==="search")||(filter==="smartMarket"&&route==="smart")) render(false);
+        if((filter==="market"&&route==="search")||(route==="smart"&&["smartMarket","smartType"].includes(filter))) render(false);
         else refreshRows();
     }
     if(event.target.form?.id==="lead-form") updateLive();
