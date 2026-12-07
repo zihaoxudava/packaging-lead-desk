@@ -1,4 +1,5 @@
 import catalog from "./catalog.js";
+import {cities, sourceLinks, searchBusinesses, indexSourceURL, toLead} from "./discovery.js";
 import {markets, labels, basisLabels, channelLabels, stages, pointOptions, safeURL, scoreLead, phoneInfo,
     normalizeLead, normalizeRFQ, mergeLeads, parseCSV, leadsCSV, extractBusiness} from "./core.mjs";
 
@@ -9,11 +10,12 @@ const storeKey="packaging-lead-desk-2026-v1";
 const routes={
     home:["▦","总览"],leads:["◎","企业线索"],search:["⌕","搜索库"],rfq:["▤","采购询价"],guide:["◇","实操手册"]
 };
-const defaults={market:"AU",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"main",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:""};
+const defaults={market:"AU",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:""};
 const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"已归档"};
 const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
 const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
 const filters={...defaults};
+const discover={market:"all",city:"",role:"all",term:"",result:null,busy:false,limit:12,chosen:new Set(),issue:""};
 let route="home", toastTimer, storageIssue=false;
 const esc=(value)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
 const values=(obj)=>Object.entries(obj);
@@ -67,7 +69,7 @@ function home() {
     const all=data.leads.map(lead=>[lead,scoreLead(lead)]);
     const ready=all.filter(([,score])=>score.gate==="VERIFIED"&&score.segment==="优质买家"&&score.outreach===100);
     const due=all.filter(([lead])=>lead.next_date&&lead.stage!=="closed").sort((a,b)=>a[0].next_date.localeCompare(b[0].next_date)).slice(0,4);
-    return '<section class="hero"><div class="hero-text"><h1>包装获客工作台</h1><p>为澳洲与阿联酋的硬礼盒、EVA 内衬生意，找客户、核证据、跟进询价。</p><div class="actions"><a class="button inverse" href="#search">开始搜索</a>'+action("new-lead","＋ 新增线索","button outline-white")+'</div></div><div class="hero-map" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span><strong class="node">AU · 澳洲</strong><strong class="node">AE · 阿联酋</strong></div></section>'+
+    return '<section class="hero"><div class="hero-text"><h1>包装获客工作台</h1><p>一键联网查找澳洲和阿联酋的礼品、包装和香氛企业，筛选后加入获客台账。</p><div class="actions"><a class="button inverse" data-action="search-now" href="#search">一键联网搜索</a>'+action("new-lead","＋ 新增线索","button outline-white")+'</div></div><div class="hero-map" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span><strong class="node">AU · 澳洲</strong><strong class="node">AE · 阿联酋</strong></div></section>'+
         '<div class="metrics">'+stat("企业线索",all.length,"leads")+stat("已核合格",all.filter(([,s])=>s.gate==="VERIFIED").length,"leads")+stat("可优先触达",ready.length,"leads")+stat("跟踪询价",data.rfqs.filter(r=>r.status!=="closed").length,"rfq")+'</div>'+
         '<div class="home-grid"><section class="section"><div class="section-head"><h2>两个主做市场</h2><a class="text-button" href="#search">查看搜索库</a></div><div class="market-grid">'+
         [['AU','澳大利亚','企业礼品、促销经销和独立香氛品牌。用 ABN 核登记。'],['AE','阿联酋','企业礼品、香氛包装及转口贸易商。核牌照与目的地。']].map(([code,name,desc])=>
@@ -125,13 +127,97 @@ function searchRows(){
     return '<p class="result-count">'+rows.length+' 条 '+(filters.searchKind==="native"?"站内定位词":"联网搜索指令")+'</p><div class="search-body">'+rows.map(row=>
         '<article class="card query"><div class="card-top"><h3>'+esc(row.role)+'</h3>'+(row.engine?badge(row.engine):"")+'</div><p>'+esc(row.target)+'</p><pre dir="auto">'+esc(row.query)+'</pre><div class="actions">'+action("copy-query","复制","button secondary compact",row.query)+external(row.url,row.engine?"联网搜索":"打开平台")+'</div></article>').join("")+'</div>';
 }
-function search(){
+function librarySearch(){
     const sets=filters.searchKind==="main"?[filterSelect("engine",[["all","全部引擎"],["Google","Google"],["Bing","Bing"]],"引擎"),filterSelect("buyer",[["all","全部买家"],...Object.values(labels).map(x=>[x,x])],"买家类型")]:
         filters.searchKind==="cross"?[filterSelect("engine",[["all","全部引擎"],["Google","Google"],["Bing","Bing"]],"引擎")]:[];
-    return header("搜索库","按市场、买家画像与渠道定位公开结果。")+
-        tabs("market",values(markets))+tabs("searchKind",[["main","Google / Bing"],["cross","跨平台"],["native","站内定位"]])+
+    return tabs("market",values(markets))+
+        (filters.searchKind!=="main"?info("这些定位词或指令用于打开对应平台做人工补查。"):"")+
+
         '<div class="actions" style="margin-bottom:13px">'+marketPortals(filters.market).map(([label,url])=>external(url,label)).join("")+'</div>'+
         controls([filterInput("term","搜索词、画像或渠道"),...sets])+'<div id="rows">'+searchRows()+'</div>';
+}
+const sourceCopy={osm:"OpenStreetMap",overture:"Overture Maps"};
+function discoveryRows(){
+    if(discover.busy&&!discover.result) return '<div class="empty"><div class="spinner" aria-hidden="true"></div><h2>正在联网查找企业</h2><p>正在查询选中城市的开放商业目录和地图。</p></div>';
+    if(discover.issue) return empty("搜索暂时失败",esc(discover.issue));
+    const report=discover.result;
+    if(!report) return empty("联网发现候选企业","选择市场或买家类型，点击上方按钮开始。也可以直接搜索两国。");
+    const {rows,notices}=report;
+    const bill=notices.map(note=>{
+        const area=cities[note.code]?.find(entry=>entry[0]===note.city)?.[1];
+        const text=sourceCopy[note.source]+(note.code?" "+note.code:"")+(area?" · "+area:"")+
+            (note.pending?"：查询中":note.ok?(note.release?" "+note.release:note.timestamp?" "+note.timestamp.slice(0,10):" 即时查询")+"：返回 "+note.count+" 条":"：暂不可用");
+        return badge(text,note.ok?"good":note.pending?"":"warn");
+    }).join(" ");
+    const sourceLine='<div class="discovery-status"><div class="actions">'+bill+'</div>'+
+        '<p class="muted"><a href="'+sourceLinks.osm+'" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="'+sourceLinks.overture+'" target="_blank" rel="noopener noreferrer">© Overture Maps Foundation 及数据提供者</a>'+
+        (report.reused?" · 复用最近两分钟的查询":"")+'</p></div>';
+    if(!notices.some(n=>n.ok)) return sourceLine+empty("两个数据源暂时不可用","可以换一个重点城市稍后重试。稍后恢复前，指令库仍可用于补查。");
+    if(!rows.length) return sourceLine+(discover.busy?empty("等待地图结果","开放商业目录没有匹配项，地图查询仍在运行。"):
+        empty("这次没有命中","放宽公司关键词或买家类型，再次联网搜索。"));
+    const selected='<button class="button compact" type="button" id="add-chosen" data-action="add-chosen" '+(!discover.chosen.size?"disabled":"")+'>加入已选（'+discover.chosen.size+'）</button>';
+    const heading='<div class="section-head discovery-head"><div><h2>发现 '+rows.length+' 家候选</h2><p class="record-meta">来源匹配和去重已完成。企业规模、采购需求和触达授权待核。</p></div>'+selected+'</div>';
+    const shown=rows.slice(0,discover.limit).map(row=>{
+        const inDesk=data.leads.some(item=>item.id==="discovery-"+row.id||row.ids.some(id=>item.id==="discovery-"+id));
+        const location=(cities[row.market]||[]).find(x=>x[0]===row.city);
+        const status=row.sources.map(source=>sourceCopy[source]).join(" + ");
+        const checked=discover.chosen.has(row.id)?"checked":"";
+        return '<article class="card live-result"><div class="card-top"><div><h3>'+esc(row.name)+'</h3><p class="record-meta">'+esc(markets[row.market])+" · "+esc(location?.[1]||row.city)+" · "+esc(labels[row.role])+'</p></div>'+
+        (inDesk?badge("已入库","good"):'<label class="candidate-check"><input type="checkbox" data-candidate="'+esc(row.id)+'" '+checked+' aria-label="选择 '+esc(row.name)+'"> 选择</label>')+'</div>'+
+        '<p class="record-meta">'+esc(row.detail)+(row.address?" · "+esc(row.address):"")+'</p><div class="actions">'+badge(status)+external(row.website,"网站")+external(indexSourceURL(row),row.source_url?"来源":"核验地图")+
+        (inDesk?"":action("add-candidate","加入线索","button secondary compact",row.id))+'</div></article>';
+    }).join("");
+    return sourceLine+heading+'<div class="search-body">'+shown+'</div>'+
+        (rows.length>discover.limit?'<div class="load-more">'+action("show-more","再看 12 家","button secondary")+'</div>':"");
+}
+function discoveryPage(){
+    const current=discover.market;
+    const areas=current==="all"?[]:cities[current]||[];
+    const marketSelect=select("market",[["all","两国一起"],...values(markets)],current,"搜索市场")
+        .replace("<select ","<select data-discovery=\"market\" ");
+    const citySelect=areas.length?select("city",[["","所有重点城市"],...areas.map(([key,name])=>[key,name])],discover.city,"搜索城市"):"";
+    const companySelect=select("role",[["all","全部买家类型"],...values(labels)],discover.role,"买家类型");
+    return '<section class="section discovery-control"><h2>自动找客户</h2><p class="subtitle">点一次，同时查询开放商业目录和地图，结果直接回到这里。</p>'+
+        '<form id="discovery-form" class="discovery-form"><fieldset class="discovery-filters" '+(discover.busy?"disabled":"")+'><label class="field"><span>市场</span>'+marketSelect+'</label>'+
+        (citySelect?'<label class="field"><span>城市</span>'+citySelect+'</label>':'')+'<label class="field"><span>买家类型</span>'+companySelect+'</label>'+
+        '<label class="field"><span>关键词（选填）</span><input name="term" type="search" maxlength="60" value="'+esc(discover.term)+'" placeholder="例如 gift box 或 perfume"></label></fieldset>'+
+        '<button type="submit" class="button discovery-submit" '+(discover.busy?"disabled":"")+'>'+(discover.busy?"正在联网…":"自动搜索客户")+'</button></form></section>'+
+        '<section id="rows" aria-live="polite">'+discoveryRows()+'</section>';
+}
+function search(){
+    return header("客户发现","澳洲和阿联酋企业发现、核验与线索录入。")+
+        tabs("searchKind",[["live","自动搜索"],["main","指令库"],["cross","跨平台"],["native","站内词"]])+
+        (filters.searchKind==="live"?discoveryPage():librarySearch());
+}
+async function startDiscovery(){
+    discover.busy=true; discover.issue=""; discover.result=null; discover.chosen.clear(); discover.limit=12;
+    const params={market:discover.market,city:discover.city,role:discover.role,term:discover.term};
+    render(false);
+    try{
+        discover.result=await searchBusinesses(params,partial=>{
+            discover.result=partial;
+            if(route==="search"&&filters.searchKind==="live") refreshRows();
+        });
+    }
+    catch{discover.issue="检查网络连接，或缩小到一个重点城市后重试。";}
+    finally{
+        discover.busy=false;
+        if(route==="search"&&filters.searchKind==="live"){
+            render(false);
+            const box=$("#rows");
+            if(box && window.innerWidth<681) box.scrollIntoView({block:"nearest",behavior:"auto"});
+        }
+    }
+}
+function addDiscovery(ids){
+    const result=discover.result?.rows||[];
+    const chosen=result.filter(row=>ids.includes(row.id));
+    if(!chosen.length) return;
+    const merged=mergeLeads(data.leads,chosen.map(toLead));
+    if(!persist({...data,leads:merged.leads})) return;
+    ids.forEach(id=>discover.chosen.delete(id));
+    refreshRows();
+    toast("已加入 "+merged.added+" 家，自动跳过重复 "+merged.skipped+" 家。");
 }
 function rfqRows(){
     const rows=data.rfqs.filter(row=>(filters.rfqMarket==="all"||row.market===filters.rfqMarket)&&match(filters.rfqText,row.title,row.reference,row.requirements,row.notes))
@@ -153,7 +239,7 @@ function render(top=true) {
 }
 function refreshRows(){
     const elem=$("#rows");
-    if(elem) elem.innerHTML=({search:searchRows,leads:leadRows,rfq:rfqRows})[route]();
+    if(elem) elem.innerHTML=({search:filters.searchKind==="live"?discoveryRows:searchRows,leads:leadRows,rfq:rfqRows})[route]();
 }
 function routing(){
     const hash=location.hash.slice(1);
@@ -299,10 +385,21 @@ document.addEventListener("click",event=>{
     const elem=event.target.closest("[data-action]");
     if(!elem) return;
     const {action:name,key}=elem.dataset;
-    if(name==="market-search"){filters.market=key;filters.searchKind="main";filters.term="";filters.buyer="all";filters.engine="all";if(route==="search") render(false);return;}
+    if(name==="market-search"||name==="search-now"){
+        event.preventDefault();
+        filters.searchKind="live";
+        discover.market=name==="market-search"?key:"all";
+        discover.city="";discover.term="";discover.role="all";
+        if(route!=="search"){location.hash="search";route="search";}
+        if(!discover.busy) startDiscovery();
+        return;
+    }
     if(name==="backup") backup();
     else if(name==="close") panel.close();
     else if(name==="tab"){filters[elem.dataset.filterName]=key;render(false);}
+    else if(name==="add-candidate") addDiscovery([key]);
+    else if(name==="add-chosen") addDiscovery([...discover.chosen]);
+    else if(name==="show-more"){discover.limit+=12;refreshRows();}
     else if(name==="new-lead") leadForm();
     else if(name==="edit-lead"){const row=data.leads.find(r=>r.id===key); if(row) leadForm(row);}
     else if(name==="new-rfq") rfqForm();
@@ -328,10 +425,32 @@ document.addEventListener("change",event=>{
     const {filter}=event.target.dataset;
     if(filter){filters[filter]=event.target.value;refreshRows();}
     if(event.target.id==="import-file") importFile(event.target.files[0]);
+    const {candidate, discovery}=event.target.dataset;
+    if(candidate){
+        if(event.target.checked) discover.chosen.add(candidate);
+        else discover.chosen.delete(candidate);
+        const button=$("#add-chosen");
+        if(button){button.textContent="加入已选（"+discover.chosen.size+"）";button.disabled=!discover.chosen.size;}
+    }
+    if(discovery==="market"){
+        const values=Object.fromEntries(new FormData(event.target.form));
+        discover.market=event.target.value; discover.role=values.role; discover.term=values.term;
+        discover.city=""; discover.result=null; discover.chosen.clear();
+        render(false);
+    }
     if(event.target.form?.id==="lead-form") updateLive();
 });
 document.addEventListener("submit",event=>{
     const {id}=event.target;
+    if(id==="discovery-form"){
+        event.preventDefault();
+        if(!discover.busy){
+            const fields=Object.fromEntries(new FormData(event.target));
+            Object.assign(discover,fields);
+            startDiscovery();
+        }
+        return;
+    }
     if(!["lead-form","rfq-form","extract-form"].includes(id)) return;
     event.preventDefault();
     const raw=Object.fromEntries(new FormData(event.target));

@@ -1,6 +1,6 @@
-const cacheName = "packaging-lead-desk-v1";
+const cacheName = "packaging-lead-desk-v2";
 const assets = ["./", "./index.html", "./manifest.webmanifest", "./assets/style.css", "./assets/app.js",
-    "./assets/core.mjs", "./assets/catalog.js", "./assets/guide.html", "./assets/icon-192.png", "./assets/icon-512.png"];
+    "./assets/core.mjs", "./assets/catalog.js", "./assets/discovery.js", "./assets/business-AU.json", "./assets/business-AE.json", "./assets/guide.html", "./assets/icon-192.png", "./assets/icon-512.png"];
 self.addEventListener("install", event => {
     event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
 });

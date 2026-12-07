@@ -64,3 +64,34 @@ test("public search catalog",()=>{
         assert.match(query,/alibaba/i);
     }
 });
+
+import {overpassQuery,osmCandidates,directoryCandidates,consolidate,toLead} from "./assets/discovery.js";
+
+test("discovery restricts querying to predefined markets and areas",()=>{
+    const q=overpassQuery("AU","Sydney","all");
+    assert.match(q,/-34\.01,150\.94,-33\.7,151\.32/);
+    assert.doesNotMatch(q,/55\.56/);
+    assert.throws(()=>overpassQuery("raw-query","","all"));
+    const raw={elements:[
+        {type:"node",id:1,lat:-33.8,lon:151.16,tags:{name:"Example Gifting",shop:"gift",website:"example.com"}},
+        {type:"node",id:2,lat:-33.8,lon:151.16,tags:{name:"Sephora Sydney",shop:"perfumery"}},
+        {type:"node",id:3,lat:25.20,lon:55.30,tags:{name:"Dubai Gift",shop:"gift"}}
+    ]};
+    const rows=osmCandidates(raw,"AU","Sydney");
+    assert.equal(rows.length,1);
+    assert.equal(toLead({...rows[0],sources:["osm"]}).role_status,"unknown");
+    assert.equal(toLead({...rows[0],sources:["osm"]}).contact_basis,"public_only");
+});
+test("online sources consolidate and classify unverified trade candidates",()=>{
+    const dir=directoryCandidates({results:[
+        {id:"one",market:"AU",city:"Sydney",name:"Example Gifting Pty Ltd",role:"corporate_gifts",category:"gift_shop",website:"example.com"},
+        {id:"two",market:"AE",city:"Dubai",name:"Packaging Trading LLC",role:"packaging_importer",category:"packaging",website:""},
+        {id:"tour",market:"AE",city:"Dubai",name:"Dubai Tour Packages",role:"packaging_importer",category:"tour_operator",website:""}
+    ]},"AE","");
+    assert.equal(dir.length,1);
+    const match=consolidate(dir,"re_exporter","packaging");
+    assert.equal(match.length,1);
+    assert.match(match[0].detail,/待核/);
+    const duplicate={...dir[0],source:"osm",name:"Packaging Trading"};
+    assert.equal(consolidate([...dir,duplicate],"all","")[0].sources.length,2);
+});
