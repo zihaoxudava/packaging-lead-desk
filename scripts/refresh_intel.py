@@ -1,6 +1,7 @@
 """Fetch a small, fixed set of public company pages and publish a factual audit snapshot."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from http.client import HTTPSConnection
 from html.parser import HTMLParser
 from ipaddress import ip_address
 import json
@@ -9,7 +10,7 @@ import re
 import socket
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, HTTPRedirectHandler, build_opener
+from urllib.request import Request, HTTPSHandler, HTTPRedirectHandler, ProxyHandler, build_opener
 from urllib.robotparser import RobotFileParser
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,21 @@ class NoRedirect(HTTPRedirectHandler):
     """Recheck every redirect instead of allowing urllib to follow it automatically."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+class PublicAddress(HTTPSHandler):
+    """Connect to a checked DNS result while preserving TLS hostname verification."""
+    def __init__(self, address):
+        super().__init__()
+        self.address = address
+
+    def https_open(self, req):
+        def connection(hostname, **options):
+            conn = HTTPSConnection(hostname, **options)
+            conn._create_connection = lambda _, timeout, source=None: socket.create_connection(
+                (self.address, 443), timeout, source)
+            return conn
+        return self.do_open(connection, req, context=self._context)
 
 
 class VisibleText(HTMLParser):
@@ -59,14 +75,15 @@ def validate_url(url, expected):
     addresses = {ip_address(item[4][0]) for item in socket.getaddrinfo(target.hostname, 443, type=socket.SOCK_STREAM)}
     if not addresses or any(not address.is_global for address in addresses):
         raise ValueError("non_public_address")
+    return str(min(addresses, key=lambda item:(item.version, int(item))))
 
 
 def get(url, expected, policy=None, robots=False):
-    opener = build_opener(NoRedirect())
     for _ in range(4):
-        validate_url(url, expected)
+        address = validate_url(url, expected)
         if policy and not policy.can_fetch(USER_AGENT, url):
             raise PermissionError("robots_disallowed")
+        opener = build_opener(ProxyHandler({}), NoRedirect(), PublicAddress(address))
         try:
             with opener.open(Request(url, headers={"User-Agent":USER_AGENT,"Accept":"text/html,text/plain;q=0.9"}), timeout=8) as response:
                 if not robots and response.headers.get_content_type() not in ("text/html", "application/xhtml+xml"):

@@ -3,12 +3,15 @@ name: Publish lead desk and refresh audited websites
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 0 * * 1,4"
+    - cron: "23 0 * * *"
   push:
     branches: [main]
     paths:
       - "assets/**"
       - "scripts/refresh_intel.py"
+      - "scripts/auto_watch.py"
+      - "scripts/collect_watch_seeds.mjs"
+      - "scripts/test_auto_watch.py"
       - "mail/**"
       - "index.html"
       - "sw.js"
@@ -42,7 +45,12 @@ jobs:
           node-version: "22"
       - run: node --test test-core.mjs
       - run: python -m unittest discover -s mail -v
+      - run: python -m unittest discover -s scripts -p test_auto_watch.py -v
       - run: python scripts/refresh_intel.py
+      - name: Discover and review a new cohort of buyer websites
+        run: |
+          node scripts/collect_watch_seeds.mjs "$RUNNER_TEMP/lead-watch-seeds.json"
+          python scripts/auto_watch.py "$RUNNER_TEMP/lead-watch-seeds.json" assets/auto-leads.json --resume-published
       - name: Assemble only public site files
         run: |
           mkdir -p site-dir
