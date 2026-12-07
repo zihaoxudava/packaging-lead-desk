@@ -2,6 +2,8 @@
 
 面向全球市场的定制礼品盒获客工作台。主推磁吸盒、天地盖、抽屉盒、香水和首饰礼盒。EVA 可选配。
 
+- [精准客户](https://zihaoxudava.github.io/packaging-lead-desk/#smart)。浏览澳洲、阿联酋企业应用场景和优先平台询价，可按市场和证据筛选、下载 CSV。点「联网筛选本市场」实时查目录和地图，并与最近批次已读取的企业官网匹配。
+- [实施提示词](INTELLIGENT_LEAD_DESK_PROMPT.md) · [私有邮件与自动跟进](mail/README.md)。邮件工作进程可由运营者在私有环境接通邮箱，公共页面没有发件接口。
 - [全球联网搜索](https://zihaoxudava.github.io/packaging-lead-desk/#search)。按大洲、国家或城市搜索公开商业数据，按买家类型筛选，把候选加入线索。
 - [采购询价](https://zihaoxudava.github.io/packaging-lead-desk/#rfq)。逐条查看采购品、数量、规格、发布时间。内衬可筛要求 EVA、接受 EVA、泡棉材质待核或其他内衬。
 - 企业搜索默认筛除有同类自制证据或明显生产信号的线索，优先找礼品经销、外采包装商、转口贸易商和消费品牌。企业可能未在公开资料披露产线，入库前复核其礼盒是自制还是外采。

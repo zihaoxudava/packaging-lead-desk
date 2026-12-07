@@ -1,0 +1,54 @@
+name: Publish lead desk and refresh audited websites
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 0 * * 1,4"
+  push:
+    branches: [main]
+    paths:
+      - "assets/**"
+      - "scripts/refresh_intel.py"
+      - "mail/**"
+      - "index.html"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - ".github/workflows/precision-pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: precision-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test test-core.mjs
+      - run: python -m unittest discover -s mail -v
+      - run: python scripts/refresh_intel.py
+      - name: Assemble only public site files
+        run: |
+          mkdir -p site-dir
+          cp index.html sw.js manifest.webmanifest site-dir/
+          cp -R assets site-dir/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-dir
+      - id: deploy
+        uses: actions/deploy-pages@v4

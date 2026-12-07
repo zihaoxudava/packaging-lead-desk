@@ -1,0 +1,345 @@
+{
+  "checkedAt": "2026-12-07T10:36:53+00:00",
+  "companies": [
+    {
+      "name": "Bundl Gifting",
+      "market": "AU",
+      "host": "bundlgifting.com.au",
+      "website": "https://bundlgifting.com.au/pages/our-services",
+      "checkedAt": "2026-12-07T10:36:43+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://bundlgifting.com.au/pages/our-services",
+          "signals": [
+            {
+              "type": "offering",
+              "excerpt": "Branded Gift Boxes Make every gift unmistakably yours with custom-branded gift boxes. Finished with a premium "
+            }
+          ],
+          "status": "ok"
+        },
+        {
+          "url": "https://bundlgifting.com.au/pages/about-us-1",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Artara",
+      "market": "AE",
+      "host": "artara.ae",
+      "website": "https://artara.ae/",
+      "checkedAt": "2026-12-07T10:36:43+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://artara.ae/",
+          "signals": [
+            {
+              "type": "offering",
+              "excerpt": "curated gifting Curated and bespoke gift boxes · Delivery across the UAE Celebrating the Union · National Day "
+            }
+          ],
+          "status": "ok"
+        },
+        {
+          "url": "https://artara.ae/custom/",
+          "signals": [
+            {
+              "type": "offering",
+              "excerpt": "orders | Artara Curated and bespoke gift boxes · Delivery across the UAE Celebrating the Union · National Day "
+            }
+          ],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Atelier T",
+      "market": "AE",
+      "host": "ateliert.ae",
+      "website": "https://ateliert.ae/events-and-gifts/",
+      "checkedAt": "2026-12-07T10:36:43+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://ateliert.ae/events-and-gifts/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "ÖRÖK Fragrances",
+      "market": "AU",
+      "host": "orokfragrances.au",
+      "website": "https://orokfragrances.au/products/discovery-kit",
+      "checkedAt": "2026-12-07T10:36:43+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://orokfragrances.au/products/discovery-kit",
+          "signals": [],
+          "status": "ok"
+        },
+        {
+          "url": "https://orokfragrances.au/pages/about-the-brand",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Quantum Crest Trading",
+      "market": "AE",
+      "host": "quantumcresttrading.com",
+      "website": "https://www.quantumcresttrading.com/trading/office-packaging",
+      "checkedAt": "2026-12-07T10:36:43+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.quantumcresttrading.com/trading/office-packaging",
+          "signals": [],
+          "status": "ok"
+        },
+        {
+          "url": "https://www.quantumcresttrading.com/markets",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "A&M Packaging",
+      "market": "AU",
+      "host": "ampackaging.com.au",
+      "website": "https://ampackaging.com.au/",
+      "checkedAt": "2026-12-07T10:36:44+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://ampackaging.com.au/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "AA Sunstate Packaging",
+      "market": "AU",
+      "host": "sunstatepackaging.com.au",
+      "website": "https://www.sunstatepackaging.com.au/market-we-serve/",
+      "checkedAt": "2026-12-07T10:36:44+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.sunstatepackaging.com.au/market-we-serve/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Abbe Industrial Packaging",
+      "market": "AU",
+      "host": "abbe.com.au",
+      "website": "https://www.abbe.com.au/abbe-industrial-packaging-pty-ltd/",
+      "checkedAt": "2026-12-07T10:36:44+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.abbe.com.au/abbe-industrial-packaging-pty-ltd/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "PromoMate",
+      "market": "AU",
+      "host": "promomate.com.au",
+      "website": "https://www.promomate.com.au/about-us/",
+      "checkedAt": "2026-12-07T10:36:46+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.promomate.com.au/about-us/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Bang Packaging",
+      "market": "AU",
+      "host": "bangpackaging.com.au",
+      "website": "https://bangpackaging.com.au/faqs/",
+      "checkedAt": "2026-12-07T10:36:46+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://bangpackaging.com.au/faqs/",
+          "signals": [
+            {
+              "type": "offering",
+              "excerpt": "We have a range of gift boxes. Generally, we are a manufacturer of custom made packaging & stationery, 99.5% i"
+            }
+          ],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Adam Packaging Materials L.L.C",
+      "market": "AE",
+      "host": "adampackuae.com",
+      "website": "https://adampackuae.com/",
+      "checkedAt": "2026-12-07T10:36:47+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://adampackuae.com/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Al Bahri Packaging Materials Industry",
+      "market": "AE",
+      "host": "albahripackaging.com",
+      "website": "https://www.albahripackaging.com/about.html",
+      "checkedAt": "2026-12-07T10:36:48+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.albahripackaging.com/about.html",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Olive Tree Global",
+      "market": "AE",
+      "host": "olivetreeae.com",
+      "website": "https://olivetreeae.com/",
+      "checkedAt": "2026-12-07T10:36:48+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://olivetreeae.com/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "NOVIRA",
+      "market": "AE",
+      "host": "novirauae.com",
+      "website": "https://novirauae.com/",
+      "checkedAt": "2026-12-07T10:36:49+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://novirauae.com/",
+          "signals": [
+            {
+              "type": "offering",
+              "excerpt": "NOVIRA — Custom Gift Boxes, Handpicked in the UAE Occasions How it works Gift studio FAQ Build a box 0 Custom "
+            }
+          ],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Pure Red Gold",
+      "market": "AE",
+      "host": "pureredgold.com",
+      "website": "https://www.pureredgold.com/pages/gifting",
+      "checkedAt": "2026-12-07T10:36:49+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.pureredgold.com/pages/gifting",
+          "signals": [
+            {
+              "type": "offering",
+              "excerpt": "Rigid gift box Caramel pecans Caramel-coated pecans in a branded glass jar, for the desk or as a small gift. S"
+            }
+          ],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Gift Box Italia",
+      "market": "IT",
+      "host": "giftboxitalia.com",
+      "website": "https://www.giftboxitalia.com/",
+      "checkedAt": "2026-12-07T10:36:50+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.giftboxitalia.com/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Health Island",
+      "market": "ZA",
+      "host": "healthisland.co.za",
+      "website": "https://www.healthisland.co.za/",
+      "checkedAt": "2026-12-07T10:36:50+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://www.healthisland.co.za/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "Gift Linx",
+      "market": "AU",
+      "host": "giftlinx.com.au",
+      "website": "https://www.giftlinx.com.au/",
+      "checkedAt": "2026-12-07T10:36:50+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://giftlinx.com.au/",
+          "signals": [],
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "name": "The RPS LLC",
+      "market": "AE",
+      "host": "therpsllc.com",
+      "website": "https://therpsllc.com/product/rigid-boxes-printing-supplier-dubai/",
+      "checkedAt": "2026-12-07T10:36:51+00:00",
+      "status": "ok",
+      "pages": [
+        {
+          "url": "https://therpsllc.com/product/rigid-boxes-printing-supplier-dubai/",
+          "signals": [
+            {
+              "type": "offering",
+              "excerpt": "Rigid Boxes, Luxury Rigid Gift Boxes & Magnetic Gift Boxes In Dubai Skip to content Products search Quote on W"
+            }
+          ],
+          "status": "ok"
+        }
+      ]
+    }
+  ]
+}

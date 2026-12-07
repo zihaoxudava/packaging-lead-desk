@@ -12,9 +12,9 @@ const view=$("#view");
 const panel=$("#panel");
 const storeKey="packaging-lead-desk-2026-v1";
 const routes={
-    home:["▦","总览"],leads:["◎","企业线索"],search:["⌕","搜索库"],rfq:["▤","采购询价"],guide:["◇","实操手册"]
+    home:["▦","总览"],leads:["◎","企业线索"],search:["⌕","搜索库"],rfq:["▤","采购询价"],guide:["◇","实操手册"],smart:["◎","精准客户"]
 };
-const defaults={market:"US",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public",rfqInsert:"all",rfqAge:"all"};
+const defaults={market:"US",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public",rfqInsert:"all",rfqAge:"all",smartMarket:"all",smartType:"all"};
 const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"已归档"};
 const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
 const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
@@ -48,7 +48,7 @@ function toast(text){
     clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2800);
 }
 function nav(){
-    const links=Object.entries(routes).map(([id,[icon,label]])=>'<a class="nav-link" href="#'+id+'" '+(id===route?'aria-current="page"':"")+'><span class="nav-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span></a>').join("");
+    const links=Object.entries(routes).filter(([id])=>id!=="smart").map(([id,[icon,label]])=>'<a class="nav-link" href="#'+id+'" '+(id===route?'aria-current="page"':"")+'><span class="nav-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span></a>').join("");
     $("#desktop-nav").innerHTML=links;
     $("#mobile-nav").innerHTML=links;
     $("#location-label").textContent=routes[route][1];
@@ -73,7 +73,7 @@ function home() {
     const all=data.leads.map(lead=>[lead,scoreLead(lead)]);
     const ready=all.filter(([,score])=>score.gate==="VERIFIED"&&score.segment==="优质买家"&&score.outreach===100);
     const due=all.filter(([lead])=>lead.next_date&&lead.stage!=="closed").sort((a,b)=>a[0].next_date.localeCompare(b[0].next_date)).slice(0,4);
-    return '<section class="hero"><div class="hero-text"><h1>包装获客工作台</h1><p>在全球找定制礼品盒买家。选国家、城市或大洲联网搜索，按需求筛选后加入台账。</p><div class="actions"><a class="button inverse" data-action="search-now" href="#search">一键联网搜索</a>'+action("new-lead","＋ 新增线索","button outline-white")+'</div></div><div class="hero-map" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span><strong class="node">EU · 欧洲</strong><strong class="node">AS · 亚洲</strong></div></section>'+
+    return '<section class="hero"><div class="hero-text"><h1>包装获客工作台</h1><p>在全球找定制礼品盒买家。选国家、城市或大洲联网搜索，按需求筛选后加入台账。</p><div class="actions"><a class="button inverse" href="#smart">精准客户</a><a class="button outline-white" data-action="search-now" href="#search">一键联网搜索</a></div></div><div class="hero-map" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span><strong class="node">EU · 欧洲</strong><strong class="node">AS · 亚洲</strong></div></section>'+
         '<div class="metrics">'+stat("企业线索",all.length,"leads")+stat("已核合格",all.filter(([,s])=>s.gate==="VERIFIED").length,"leads")+stat("可优先触达",ready.length,"leads")+stat("跟踪询价",data.rfqs.filter(r=>r.status!=="closed").length,"rfq")+'</div>'+
         '<div class="home-grid"><section class="section"><div class="section-head"><h2>按市场开始</h2><a class="text-button" href="#search">查看搜索库</a></div><div class="market-grid">'+
         [['all','全球','浏览多国商业目录中的定制礼品盒线索。'],['US','美国','查定制礼盒、促销品及消费品牌的包装渠道。'],
@@ -298,6 +298,7 @@ function discoveryPage(){
 }
 function search(){
     return header("客户发现","全球定制礼品盒企业发现、搜索与线索录入。")+
+        '<div class="actions" style="margin-bottom:12px"><a class="button" href="#smart">智能筛选 · 精准客户</a></div>'+
         tabs("searchKind",[["live","自动搜索"],["main","指令库"],["cross","跨平台"],["native","站内词"]])+
         (filters.searchKind==="live"?discoveryPage():librarySearch());
 }
@@ -349,22 +350,140 @@ function rfq(){return header("采购询价","查看买家明确要采购的东�
         filterSelect("rfqInsert",[["all","所有内衬要求"],["eva","要求 EVA"],["eva_option","接受 EVA"],["foam","泡棉材质待核"],["other","其他内衬"]],"内衬要求"),
         filterSelect("rfqAge",[["all","所有发布日期"],["30","最近 30 天"],["90","最近 90 天"]],"发布日期")]:[])])+'<div id="rows">'+rfqRows()+'</div>';}
 function guide(){return header("实操手册","全球搜索与核验入口，并保留澳洲、阿联酋专项手册。")+
-    '<section class="section"><h2>全球获客怎么用</h2><p class="subtitle">主推定制礼品盒。EVA 可作为配套。询价按买家原文区分要求 EVA、接受 EVA 和泡棉材质待核。先按国家或城市找企业，再核当地公开登记、买家身份及采购原帖。全球多市场搜索覆盖开放目录收录的商业城市，其他地区可用国家或城市查地图。</p><div class="actions" style="margin-top:12px"><a class="button" href="#search">全球找客户</a><a class="button secondary" href="#rfq">看明确采购</a></div></section>'+
+    '<section class="section"><h2>全球获客怎么用</h2><p class="subtitle">主推定制礼品盒。EVA 可作为配套。询价按买家原文区分要求 EVA、接受 EVA 和泡棉材质待核。先按国家或城市找企业，再核当地公开登记、买家身份及采购原帖。全球多市场搜索覆盖开放目录收录的商业城市，其他地区可用国家或城市查地图。</p><div class="actions" style="margin-top:12px"><a class="button" href="#smart">看精准客户</a><a class="button secondary" href="#search">全球找客户</a><a class="button secondary" href="#rfq">看明确采购</a></div></section>'+
     '<div class="guide-intro" style="margin-top:16px"><a class="button secondary" href="./assets/guide.html" target="_blank" rel="noopener">澳洲与阿联酋专项手册</a><a class="button secondary" href="./assets/offline-tool.zip" download>原双市场离线工具</a></div><iframe class="guide-frame" title="澳洲与阿联酋获客手册" src="./assets/guide.html" loading="lazy"></iframe>';}
+const intel={list:null,audit:null,purchase:null,loading:false,error:false,search:null,busy:false};
+async function readIntel(){
+    if(intel.loading||intel.list) return;
+    intel.loading=true;
+    intel.error=false;
+    if(route==="smart") refreshRows();
+    const fetchData=async file=>{
+        const response=await fetch(new URL("./"+file,import.meta.url),{cache:"no-cache"});
+        if(!response.ok) throw Error("HTTP "+response.status);
+        return await response.json();
+    };
+    const [list,audit,purchase]=await Promise.allSettled(["shortlist.json","website-audit.json","purchase-evidence.json"].map(fetchData));
+    intel.list=list.status==="fulfilled"?list.value:null;
+    intel.audit=audit.status==="fulfilled"?audit.value:null;
+    intel.purchase=purchase.status==="fulfilled"?purchase.value:null;
+    intel.loading=false;
+    intel.error=!intel.list;
+    if(route==="smart") refreshRows();
+}
+function smartSelection(){
+    if(!intel.list) return {companies:[],requests:[],official:[]};
+    const {smartMarket:market,smartType:type}=filters;
+    const companies=["all","company"].includes(type)?intel.list.companies.filter(row=>inMarket(market,row.market)&&
+        !factoryEvidence({name:row.name,website:row.website,market:row.market})).sort((a,b)=>b.rank-a.rank):[];
+    const requests=["all","platform"].includes(type)?(intel.purchase?.platform||[]).filter(row=>
+        intel.list.references.includes(row.reference)&&inMarket(market,row.market)):[];
+    const official=["all","official"].includes(type)?(intel.purchase?.official||[]).filter(row=>
+        inMarket(market,row.market)&&officialOpen(row)&&!factoryEvidence({name:row.name,website:row.url,market:row.market})):[];
+    return {companies,requests,official};
+}
+function smartCard(row){
+    const audited=intel.audit?.companies?.find(item=>item.host===row.host);
+    const pages=audited?.pages.filter(p=>p.status==="ok")||[];
+    const auditInfo=audited?((pages.length?"后台读到 "+pages.length+" 页":"后台本轮未读取")+" · "+audited.checkedAt.slice(0,10)):"后台尚未复查";
+    const detail=[["匹配依据",row.fit],["企业主体",row.registration],["企业规模",row.size],
+        ["生产方式",row.factory],["采购状态",row.demand],["下一步核对",row.next]];
+    return '<article class="card"><div class="card-top"><h3>'+esc(row.name)+'</h3>'+marketBadge(row.market)+'</div>'+
+        '<p class="record-meta">'+esc(labels[row.role])+' · '+esc(auditInfo)+'</p>'+
+        '<dl class="rq-details">'+detail.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl>'+
+        '<p class="record-meta">可触达依据待核</p><div class="actions">'+external(row.website,"官网业务页")+
+        external(row.profile,"官网公司资料")+external(row.registry,"官方登记")+'</div></article>';
+}
+function smartRows(){
+    if(intel.error) return empty("精准名单暂时读不到","可以重新加载。",action("reload-intel","重试"));
+    if(!intel.list) return empty("正在读取筛选结果","匹配已收录的企业官网、公开询价和核查记录。");
+    const {companies,requests,official}=smartSelection();
+    const count=companies.length+requests.length+official.length;
+    const audit=intel.audit;
+    const status=audit?'<p class="record-meta">最近后台复查 '+esc(audit.checkedAt.slice(0,10))+' · 成功读取 '+
+        audit.companies.filter(row=>row.status==="ok").length+'／'+audit.companies.length+' 家官网</p>':"";
+    const missing=intel.purchase?"":'<p class="record-meta">询价证据暂时读不到。</p>';
+    const card=(row,isOfficial)=>'<article class="card"><div class="card-top"><h3>'+esc(row.product||row.item)+'</h3>'+marketBadge(row.market)+'</div>'+
+        '<p class="record-meta">'+esc(isOfficial?"买家官网明确采购":row.platform+" #"+row.reference+" · 主体及当前状态待核")+'</p>'+
+        '<dl class="rq-details"><div><dt>数量</dt><dd>'+esc(row.quantity||"未披露")+'</dd></div><div><dt>日期</dt><dd>'+
+        esc(row.posted||row.deadline||"未披露")+'</dd></div><div><dt>需求</dt><dd>'+esc(row.specs||row.summary)+'</dd></div></dl>'+
+        '<div class="actions">'+external(row.url,"查阅采购原帖")+'</div></article>';
+    return status+missing+(!count?empty("当前没有匹配证据","可以调整市场或证据类型。"):'<div class="section-head"><div><h2>筛出 '+count+
+        ' 条</h2><p class="record-meta">'+companies.length+' 家场景匹配 · '+requests.length+' 条平台询价 · '+official.length+' 条官网有效采购</p></div>'+
+        action("export-intel","下载结果 CSV","button secondary compact")+'</div><div class="search-body">'+
+        official.map(row=>card(row,true)).join("")+requests.map(row=>card(row,false)).join("")+companies.map(smartCard).join("")+'</div>');
+}
+function liveIntel(){
+    const current=intel.search;
+    if(intel.busy) return '<p class="note" role="status">正在联网查目录与地图，并匹配最近一批官网记录。</p>';
+    if(!current||current.market!==filters.smartMarket) return "";
+    if(current.error) return info("本次联网搜索失败。下方的已有筛选结果仍可查看。");
+    if(!intel.audit) return info("联网候选 "+current.rows.length+" 家。官网核查数据暂不可用。");
+    const known=new Map(intel.audit.companies.map(item=>[item.host,item]));
+    const matched=new Map();
+    for(const row of current.rows){
+        if(!row.website) continue;
+        const host=new URL(row.website).hostname.replace(/^www\./,"");
+        const proof=known.get(host)?.pages.find(page=>page.status==="ok"&&page.signals.some(signal=>signal.type==="offering"));
+        if(proof&&!matched.has(host)) matched.set(host,{row,proof});
+    }
+    const cards=[...matched.values()].slice(0,8).map(({row,proof})=>
+        '<article class="card"><div class="card-top"><h3>'+esc(row.name)+'</h3>'+marketBadge(row.market)+'</div>'+
+        '<p class="record-meta">'+esc(labels[row.role])+' · 官网匹配到定制礼盒应用 · 外采与规模待核</p>'+
+        '<div class="actions">'+external(proof.url,"查看匹配官网")+external(indexSourceURL(row),"发现来源")+'</div></article>').join("");
+    return '<section class="section"><div class="section-head"><div><h2>本次联网匹配</h2><p class="record-meta">发现 '+current.rows.length+
+        ' 家候选，匹配到 '+matched.size+' 家有礼盒场景的已查官网。</p></div></div>'+
+        (cards?'<div class="search-body">'+cards+'</div>':"")+'</section>';
+}
+async function runIntel(){
+    if(intel.busy) return;
+    const market=filters.smartMarket;
+    intel.busy=true;
+    render(false);
+    try{
+        const result=await searchBusinesses({market,city:"",role:"all",term:""});
+        intel.search={market,rows:result.rows,error:!result.notices.some(item=>item.ok)};
+    }catch{
+        intel.search={market,error:true};
+    }finally{
+        intel.busy=false;
+        if(route==="smart") render(false);
+    }
+}
+function smart(){
+    return header("精准客户","定制礼品盒优先，EVA 可选。按原始证据查看公开询价与企业买家。")+
+        '<div class="actions" style="margin-bottom:12px">'+action("run-intel","联网筛选本市场")+
+        '<a class="button secondary" href="#search">查看全球候选</a></div>'+
+        controls([filterSelect("smartMarket",scopeChoices(),"筛选市场"),filterSelect("smartType",[
+            ["all","全部证据"],["company","企业应用场景"],["platform","仅平台询价"],["official","仅官网明确采购"]],"证据类型")])+
+        '<div id="intel-live" aria-live="polite">'+liveIntel()+'</div><div id="rows" aria-live="polite">'+smartRows()+'</div>';
+}
+function exportIntel(){
+    const {companies,requests,official}=smartSelection();
+    const cells=[
+        ["证据类型","国家或地区","企业或品类","商品或规格","数量","核验缺口","原址","登记来源"],
+        ...companies.map(row=>["场景匹配",row.market,row.name,row.fit,"",row.size+" "+row.demand,row.website,row.registry]),
+        ...requests.map(row=>["平台询价",row.market,row.product,row.specs,row.quantity,"主体与当前状态待核",row.url,""]),
+        ...official.map(row=>["官网明确采购",row.market,row.name,row.item,row.quantity,row.deadline,row.url,""])
+    ];
+    const quote=value=>'"'+String(value??"").replace(/^\s*[=+@-]/,matched=>"'"+matched).replaceAll('"','""')+'"';
+    download("precision-gift-box-leads.csv","\uFEFF"+cells.map(row=>row.map(quote).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+}
 function render(top=true) {
     nav();
-    view.innerHTML=({home,leads,search,rfq,guide})[route]();
+    view.innerHTML=({home,leads,search,rfq,guide,smart})[route]();
     if(top) window.scrollTo(0,0);
 }
 function refreshRows(){
     const elem=$("#rows");
-    if(elem) elem.innerHTML=({search:filters.searchKind==="live"?discoveryRows:searchRows,leads:leadRows,rfq:rfqRows})[route]();
+    if(elem) elem.innerHTML=({search:filters.searchKind==="live"?discoveryRows:searchRows,leads:leadRows,rfq:rfqRows,smart:smartRows})[route]();
 }
 function routing(){
     const hash=location.hash.slice(1);
     route=Object.hasOwn(routes,hash)?hash:"home";
     render();
     if(route==="rfq") void readPurchaseEvidence();
+    if(route==="smart") void readIntel();
 }
 window.addEventListener("hashchange",routing);
 const info=(text)=>'<p class="note">'+esc(text)+'</p>';
@@ -529,6 +648,9 @@ document.addEventListener("click",event=>{
     else if(name==="public-rfq") openPlatform();
     else if(name==="audit-row") openAudit(key);
     else if(name==="retry-evidence") void readPurchaseEvidence();
+    else if(name==="reload-intel") void readIntel();
+    else if(name==="run-intel") void runIntel();
+    else if(name==="export-intel") exportIntel();
     else if(name==="save-public-rfq") savePublicRFQ(key);
     else if(name==="add-candidate") addDiscovery([key]);
     else if(name==="add-chosen") addDiscovery([...discover.chosen]);
@@ -553,7 +675,7 @@ document.addEventListener("input",event=>{
     const {filter}=event.target.dataset;
     if(filter){
         filters[filter]=event.target.value;
-        if(filter==="market"&&route==="search") render(false);
+        if((filter==="market"&&route==="search")||(filter==="smartMarket"&&route==="smart")) render(false);
         else refreshRows();
     }
     if(event.target.form?.id==="lead-form") updateLive();
