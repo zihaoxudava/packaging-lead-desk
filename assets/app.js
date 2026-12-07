@@ -427,7 +427,9 @@ function liveIntel(){
     for(const row of current.rows){
         if(!row.website) continue;
         const host=new URL(row.website).hostname.replace(/^www\./,"");
-        const proof=known.get(host)?.pages.find(page=>page.status==="ok"&&page.signals.some(signal=>signal.type==="offering"));
+        const pages=known.get(host)?.pages||[];
+        if(pages.some(page=>page.status==="ok"&&page.signals.some(signal=>signal.type==="factory_signal"))) continue;
+        const proof=pages.find(page=>page.status==="ok"&&page.signals.some(signal=>signal.type==="offering"));
         if(proof&&!matched.has(host)) matched.set(host,{row,proof});
     }
     const cards=[...matched.values()].slice(0,8).map(({row,proof})=>

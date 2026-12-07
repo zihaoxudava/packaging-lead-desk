@@ -1,6 +1,7 @@
 // Company-claimed production. Domains also catch trading names and local branches.
 const reviewedFactories = [
     {market:"AU",name:"Abbe",domains:["abbe.com.au"],source:"https://www.abbe.com.au/abbe-industrial-packaging-pty-ltd/"},
+    {market:"AU",name:"Bang Packaging",domains:["bangpackaging.com.au"],source:"https://bangpackaging.com.au/faqs/"},
     {market:"AE",name:"Box By Hand",domains:["boxbyhand.com","fikrah-loun.com"],source:"https://www.fikrah-loun.com/about-us/"},
     {market:"AE",name:"The RPS",domains:["therpsllc.com"],source:"https://therpsllc.com/product/rigid-boxes-printing-supplier-dubai/"},
     {market:"AE",name:"National Polystyrene Packaging Factory",domains:["nppfdubai.com"],source:"https://nppfdubai.com/About-Us/"},

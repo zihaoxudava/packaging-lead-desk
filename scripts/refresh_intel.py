@@ -17,7 +17,7 @@ USER_AGENT = "PackagingLeadDeskResearch/1.0 (+https://github.com/zihaoxudava/pac
 MAX_BYTES = 1_250_000
 PRODUCT = re.compile(r"\b(?:rigid|magnetic|custom(?:ised|ized)?|bespoke|gift) (?:gift |presentation )?box(?:es)?\b|礼盒|علب هدايا", re.I)
 ASK = re.compile(r"\b(?:we (?:are seeking|seek|invite|are looking for) (?:interested |qualified )?(?:suppliers|manufacturers)|suppliers are invited to (?:quote|tender)|submit (?:your |a )?(?:bid|tender) by|request for quotation no)\b", re.I)
-FACTORY = re.compile(r"\b(?:our own factor(?:y|ies)|our (?:own )?(?:manufacturing|production) facilit(?:y|ies)|we manufacture .{0,90} in[- ]house)\b", re.I)
+FACTORY = re.compile(r"\b(?:our own factor(?:y|ies)|our (?:own )?(?:manufacturing|production) facilit(?:y|ies)|we manufacture .{0,90} in[- ]house|we have in[- ]house manufacturing)\b", re.I)
 SALES = re.compile(r"\b(?:personalised|personalized|custom(?:ised|ized)?|bespoke|brand(?:ed|ing)|corporate)\b", re.I)
 
 
@@ -103,7 +103,8 @@ def page_signals(content):
     facts = []
     for label, check in (
         ("review_request", lambda s: ASK.search(s) and PRODUCT.search(s)),
-        ("factory_signal", lambda s: FACTORY.search(s) and re.search(r"box|carton|packaging|foam insert", s, re.I)),
+        ("factory_signal", lambda s: FACTORY.search(s) and re.search(r"box|carton|packaging|foam insert", s, re.I)
+         and not re.search(r"\b(?:partners?|third.party|not have|do not|outsource|supplier's)\b", s, re.I)),
         ("offering", lambda s: PRODUCT.search(s) and SALES.search(s)),
     ):
         first = next((text for text in blocks if 8 <= len(text) <= 900 and check(text)), None)

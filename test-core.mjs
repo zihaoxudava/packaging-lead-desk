@@ -145,6 +145,7 @@ test("same-product factories are filtered using website, directory and map evide
     assert.equal(factoryEvidence({name:"The Perfume Oil Factory",category:"cosmetic_products_manufacturer",
         description:"We manufacture perfume in-house. We outsource gift boxes."}),null);
     assert.equal(factoryEvidence({name:"Prestige Packaging Industries",website:"https://www.prestige-industries.fr/"}).label,"官网披露自营包装生产");
+    assert.equal(factoryEvidence({name:"Bang Packaging",website:"https://bangpackaging.com.au/"}).source,"https://bangpackaging.com.au/faqs/");
     assert.equal(factoryEvidence({name:"Fábrica de Cajas Acme"}).label,"企业名称有同类生产信号");
     const previouslySaved=normalizeLead({...qualified,company_name:"Abbe Box Supply",website:"https://www.abbe.com.au/"});
     assert.equal(scoreLead(previouslySaved).gate,"PEER");
