@@ -1,0 +1,27 @@
+name: Build Overture business index
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-places.yml'
+      - 'scripts/build_places.py'
+permissions:
+  contents: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'duckdb>=1.4,<3'
+      - run: python scripts/build_places.py --output built-index
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overture-business-index
+          path: built-index/business-*.json
+          if-no-files-found: error
+          retention-days: 7
+
