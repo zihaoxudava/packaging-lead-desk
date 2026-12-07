@@ -2,6 +2,7 @@ import {readFile,writeFile} from "node:fs/promises";
 import world from "../assets/world-index.mjs";
 import {cities,mapEndpoint} from "../assets/geography.mjs";
 import {directoryCandidates,indexSourceURL,osmCandidates,overpassQuery} from "../assets/discovery.js";
+import {excludedGroups} from "../assets/factory.mjs";
 
 const knownIndexes=[{file:"business-AU.json",markets:["AU"]},{file:"business-AE.json",markets:["AE"]},...world];
 const rotate=["GB","US","CA","SG","DE","FR","NZ","SE","NL","ES","JP","ZA","SA","QA","BR"];
@@ -32,5 +33,5 @@ const rows=[...indexes.flatMap(item=>item.rows),...maps.flatMap(item=>item.rows)
     .map(row=>({name:row.name,market:row.market,city:row.city,role:row.role,website:row.website,
         source:row.source,source_url:indexSourceURL(row)}));
 await writeFile(process.argv[2],JSON.stringify({rows,maps:maps.map(({rows,...item})=>({...item,count:rows.length})),
-    releases:[...new Set(indexes.map(item=>item.release))]}));
+    exclusions:excludedGroups,releases:[...new Set(indexes.map(item=>item.release))]}));
 console.log(JSON.stringify({site_candidates:rows.length,markets:new Set(rows.map(row=>row.market)).size,map_queries:maps.filter(item=>item.ok).length}));

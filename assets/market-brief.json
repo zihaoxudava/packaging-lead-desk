@@ -1,0 +1,151 @@
+{
+  "checked": "2026-12-07",
+  "exhibitions": [
+    {
+      "id": "ambiente",
+      "name": "Ambiente · 国际消费品展",
+      "market": "DE",
+      "city": "法兰克福",
+      "start": "2027-01-29",
+      "end": "2027-02-02",
+      "fit": "优先看 Urban Gifts、独立礼品批发及精品零售。",
+      "official": "https://ambiente.messefrankfurt.com/frankfurt/en/planning-preparation.html",
+      "directory": "https://ambiente.messefrankfurt.com/frankfurt/en/exhibitor-search.html",
+      "directoryLabel": "主办方展商入口"
+    },
+    {
+      "id": "agha-jan",
+      "name": "AGHA Gifted Melbourne · 礼品及家居展",
+      "market": "AU",
+      "city": "墨尔本",
+      "start": "2027-01-30",
+      "end": "2027-02-01",
+      "fit": "适合找澳洲精品礼品、香氛和家居批发商。",
+      "official": "https://agha.com.au/gifted-melbourne/",
+      "directory": "",
+      "directoryLabel": ""
+    },
+    {
+      "id": "pcd-paris",
+      "name": "Paris Packaging Week · PCD 香水美妆包装",
+      "market": "FR",
+      "city": "巴黎",
+      "start": "2027-02-03",
+      "end": "2027-02-04",
+      "fit": "优先找香水、美妆品牌及礼盒应用。展商中也有包装工厂。",
+      "official": "https://www.parispackagingweek.com/en/welcome-to-pcd-paris/",
+      "directory": "https://www.parispackagingweek.com/en/exhibitors/",
+      "directoryLabel": "主办方展商名录"
+    },
+    {
+      "id": "reed-syd",
+      "name": "Reed Retail Fairs Sydney · 礼品精选",
+      "market": "AU",
+      "city": "悉尼",
+      "start": "2027-02-20",
+      "end": "2027-02-23",
+      "fit": "查 Gift & Lifestyle、Fashion & Jewellery、Beauty & Wellness。完整名录按主办方页面开放。",
+      "official": "https://www.reedretailfairs.com.au/sydney/en-gb/gift-and-lifestyle.html",
+      "directory": "https://www.reedretailfairs.com.au/sydney/en-gb/exhibitor-directory.html",
+      "directoryLabel": "官方展商名录"
+    },
+    {
+      "id": "hk-gift",
+      "name": "香港贸发局香港礼品及赠品展",
+      "market": "HK",
+      "city": "香港",
+      "start": "2027-04-27",
+      "end": "2027-04-30",
+      "fit": "找海外礼品品牌和贸易渠道。展商所在地先按目标市场过滤。",
+      "official": "https://www.hktdc.com/event/hkgiftspremiumfair/en/fair-at-a-glance",
+      "directory": "",
+      "directoryLabel": ""
+    },
+    {
+      "id": "agha-jul",
+      "name": "AGHA Melbourne Gift Fair · 墨尔本礼品展",
+      "market": "AU",
+      "city": "墨尔本",
+      "start": "2027-07-31",
+      "end": "2027-08-04",
+      "fit": "覆盖澳洲礼品、家居和生活方式独立品牌。",
+      "official": "https://agha.com.au/agha-events-exhibitions/",
+      "directory": "",
+      "directoryLabel": ""
+    },
+    {
+      "id": "dubai-gift",
+      "name": "Gifts & Lifestyle Middle East · 迪拜礼品展",
+      "market": "AE",
+      "city": "迪拜",
+      "start": "2027-09-28",
+      "end": "2027-09-30",
+      "fit": "查企业礼品和区域批发贸易商。名录入口需确认届次与参展状态。",
+      "official": "https://ae.messefrankfurt.com/dubai/en/events-and-exhibitions.html",
+      "directory": "https://exhibitor.giftslifestyleme.com/",
+      "directoryLabel": "展商目录入口"
+    }
+  ],
+  "imports": [
+    {
+      "id": "discotheque",
+      "name": "Discothèque Fragrances",
+      "market": "GB",
+      "code": "48195000",
+      "months": "2026 年 3、4、5、8 月",
+      "fit": "小众香水品牌，现售八支装试香套盒。可对应定制抽屉盒、磁吸礼盒和瓶位内衬。",
+      "status": "英国登记有效、官方进口行已核。实际规格、采购期和规模待核。",
+      "contact": "hello@discothequefragrances.com",
+      "contactType": "官网一般商务咨询",
+      "contactUrl": "https://discothequefragrances.com/pages/contact",
+      "product": "https://discothequefragrances.com/products/the-discovery-set-of-8",
+      "registry": "https://find-and-update.company-information.service.gov.uk/company/16660055",
+      "record": "https://www.uktradeinfo.com/umbraco/api/searchdownload/traders?commodities=48195000&filename=Trader+search+results.csv"
+    },
+    {
+      "id": "claro",
+      "name": "Claro Jewels",
+      "market": "GB",
+      "code": "48195000",
+      "months": "2026 年 3、9 月",
+      "fit": "英国珠宝零售品牌，官网明确提供礼盒和礼品袋。匹配首饰天地盖、小尺寸内衬。",
+      "status": "法体与官网地址可匹配，登记有效。实际盒型采购和规模待核。",
+      "contact": "官网联系表单",
+      "contactType": "公开企业联系入口",
+      "contactUrl": "https://www.clarojewels.com/pages/contact-us",
+      "product": "https://www.clarojewels.com/pages/contact-us",
+      "registry": "https://find-and-update.company-information.service.gov.uk/company/11644676",
+      "record": "https://www.uktradeinfo.com/umbraco/api/searchdownload/traders?commodities=48195000&filename=Trader+search+results.csv"
+    },
+    {
+      "id": "taylr",
+      "name": "TAYLR Jewellery",
+      "market": "GB",
+      "code": "48195000",
+      "months": "2026 年 5 月",
+      "fit": "官网展示品牌礼盒和企业礼赠业务。可对应首饰硬盒和定制品牌印刷。",
+      "status": "英国登记有效，海关公司名称与邮编匹配。纸盒产线及采购进度待核。",
+      "contact": "官网联系表单",
+      "contactType": "公开企业联系入口",
+      "contactUrl": "https://www.taylr.co.uk/pages/contact-us",
+      "product": "https://www.taylr.co.uk/pages/corporate-gifting",
+      "registry": "https://find-and-update.company-information.service.gov.uk/company/16864657",
+      "record": "https://www.uktradeinfo.com/umbraco/api/searchdownload/traders?commodities=48195000&filename=Trader+search+results.csv"
+    },
+    {
+      "id": "atolyestone",
+      "name": "Atolyestone",
+      "market": "GB",
+      "code": "48195000",
+      "months": "2026 年 2 月",
+      "fit": "品牌官网确认礼品包装；自制的是首饰，礼盒供货方式待核。",
+      "status": "英国登记有效，海关和官网披露地址匹配。盒型及当前采购待核。",
+      "contact": "support@atolyestone.com · +44 20 3663 0230",
+      "contactType": "官网公开客服，采购负责人待核",
+      "contactUrl": "https://atolyestone.com/pages/contact-us",
+      "product": "https://atolyestone.com/pages/faqs",
+      "registry": "https://find-and-update.company-information.service.gov.uk/company/09499273",
+      "record": "https://www.uktradeinfo.com/traders/atolyestone-limited-140369"
+    }
+  ]
+}

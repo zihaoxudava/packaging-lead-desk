@@ -8,6 +8,11 @@ const reviewedFactories = [
     {market:"FR",name:"Prestige Packaging Industries",domains:["prestige-industries.fr"],source:"https://prestige-industries.fr/fabricant-packaging-luxe/"},
     {market:"IN",name:"Gurgaon Packaging",domains:["gurgaonpackaging.com"],source:"https://www.gurgaonpackaging.com/about"}
 ];
+export const excludedGroups=["bockersandpony.com.au","elzit.com"];
+export function groupEvidence(website){
+    const domain=hostname(website);
+    return excludedGroups.some(value=>domain===value||domain.endsWith("."+value));
+}
 
 const packaging=/\b(?:packag(?:ing|es?)|(?:gift|rigid|paper|cardboard|corrugated|presentation|jewell?ery|perfume) box(?:es)?|cartons?|foam inserts?|eva foam)\b|verpackung|kartonagen|emballage|coffret|empaque|embalagem|礼盒|纸箱|包装|包裝|化粧箱|علب|تغليف/iu;
 const relatedLine=/\b(?:gift boxes?|rigid boxes?|paper boxes?|cardboard boxes?|corrugated(?: boxes?| cartons?)?|cartons?|foam inserts?|eva foam)\b/iu;

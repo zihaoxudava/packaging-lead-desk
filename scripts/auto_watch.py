@@ -210,7 +210,9 @@ def record_batch(previous, audited, seed_info, now):
     stamp=now.isoformat(timespec="seconds")
     cutoff=(now-timedelta(days=60)).date().isoformat()
     checked={url:info for url,info in previous.get("checked",{}).items() if info.get("when","")>=cutoff}
-    leads={row["host"]:row for row in previous.get("leads",[]) if row.get("checkedAt","")>=cutoff}
+    exclusions=set(seed_info.get("exclusions",[]))
+    leads={row["host"]:row for row in previous.get("leads",[])
+           if row.get("checkedAt","")>=cutoff and row["host"] not in exclusions}
     totals=Counter(row["state"] for row in audited)
     for row in audited:
         domain=row["host"]

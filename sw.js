@@ -1,8 +1,11 @@
-const cacheName = "packaging-lead-desk-v6";
+const cacheName = "packaging-lead-desk-v7";
 const assets = ["./", "./index.html", "./manifest.webmanifest", "./assets/style.css", "./assets/app.js",
-    "./assets/core.mjs", "./assets/catalog.js", "./assets/discovery.js", "./assets/geography.mjs", "./assets/country-data.mjs", "./assets/world-index.mjs", "./assets/world-templates.mjs", "./assets/factory.mjs", "./assets/purchase.mjs", "./assets/purchase-evidence.json", "./assets/shortlist.json", "./assets/website-audit.json", "./assets/business-AU.json", "./assets/business-AE.json", "./assets/guide.html", "./assets/icon-192.png", "./assets/icon-512.png"];
+    "./assets/core.mjs", "./assets/catalog.js", "./assets/discovery.js", "./assets/geography.mjs", "./assets/country-data.mjs", "./assets/world-index.mjs", "./assets/world-templates.mjs", "./assets/factory.mjs", "./assets/purchase.mjs", "./assets/purchase-evidence.json", "./assets/shortlist.json", "./assets/website-audit.json", "./assets/market-brief.json", "./assets/business-AU.json", "./assets/business-AE.json", "./assets/guide.html", "./assets/icon-192.png", "./assets/icon-512.png"];
 self.addEventListener("install", event => {
-    event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
+    event.waitUntil(caches.open(cacheName).then(async cache=>{
+        await cache.addAll(assets);
+        try { await cache.add("./assets/auto-leads.json"); } catch {}
+    }).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
     event.waitUntil((async () => {
@@ -17,7 +20,7 @@ self.addEventListener("fetch", event => {
         const cache = await caches.open(cacheName);
         try {
             const response = await fetch(event.request);
-            if (response.ok && assets.some(path => new URL(path, self.registration.scope).href === event.request.url)) {
+            if (response.ok && [...assets,"./assets/auto-leads.json"].some(path => new URL(path, self.registration.scope).href === event.request.url)) {
                 await cache.put(event.request, response.clone());
             }
             return response;
