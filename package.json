@@ -1,0 +1,6 @@
+{
+  "name":"packaging-lead-desk",
+  "private":true,
+  "type":"module",
+  "scripts":{"test":"node --test test-core.mjs"}
+}

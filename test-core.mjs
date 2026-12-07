@@ -1,0 +1,66 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {normalizeLead,scoreLead,phoneInfo,cleanEmail,extractBusiness,safeURL,normalizeRFQ,mergeLeads,parseCSV,leadsCSV} from "./assets/core.mjs";
+import catalog from "./assets/catalog.js";
+const qualified={
+    market:"AU",company_name:"Example Fragrance",website:"https://example.com/",
+    buyer_type:"niche_brand",registration_status:"active",legal_id:"ABN DEMO1",registration_evidence:"official page",
+    ownership:"independent",ownership_evidence:"company document",role_status:"buyer",employees_upper:6,employees_evidence:"company statement",
+    annual_revenue_aud_upper:2000000,revenue_evidence:"accountant statement",size_signal:"yes",
+    fit:20,demand:18,contact:7,activity:10,buyer_role:10
+};
+test("AU three independent scores",()=>{
+    const example=normalizeLead({...qualified,contact_basis:"public_only",contact_channel:"whatsapp"});
+    const s=scoreLead(example);
+    assert.deepEqual([s.gate,s.qualification,s.priority,s.outreach],["VERIFIED",100,90,0]);
+    assert.equal(scoreLead(normalizeLead({...qualified,employees_upper:20})).gate,"EXCLUDE");
+    assert.equal(scoreLead(normalizeLead({...qualified,annual_revenue_aud_upper:10000000})).gate,"EXCLUDE");
+    assert.equal(scoreLead(normalizeLead({...qualified,employees_upper:"11–50"})).gate,"PENDING");
+});
+test("UAE verification treats registration and scale as separate facts",()=>{
+    const verified=normalizeLead({...qualified,market:"AE",employees_upper:24,uae_size_status:"micro_small",trade_scope_evidence:"official valid trading scope"});
+    assert.equal(scoreLead(verified).gate,"VERIFIED");
+    assert.equal(scoreLead(normalizeLead({...verified,registration_status:"unknown"})).gate,"PENDING");
+});
+test("WhatsApp opt-in, project replies, refusals",()=>{
+    const contact_channel="whatsapp",permission_evidence="retained",scope_match="yes";
+    const score=(contact_basis)=>scoreLead(normalizeLead({...qualified,contact_basis,contact_channel,permission_evidence,scope_match}));
+    assert.equal(score("lawful_reviewed").outreach,0);
+    assert.equal(score("invited").outreach,0);
+    assert.equal(score("express").outreach,100);
+    assert.equal(score("inbound").outreachStatus,"仅回复当前询价");
+    assert.equal(score("denied").outreachStatus,"停止触达");
+});
+test("contact parsing and allowed web URLs",()=>{
+    assert.equal(phoneInfo("0491 570 006","AU").e164,"+61491570006");
+    assert.equal(phoneInfo("٠٥٠ ١٢٣ ٤٥٦٧","AE").e164,"+971501234567");
+    assert.equal(phoneInfo("+971501234567","AU").e164,"");
+    assert.equal(cleanEmail("Team@EXAMPLE.COM"),"Team@example.com");
+    assert.equal(safeURL("javascript:alert(1)"),"");
+    assert.equal(extractBusiness("Company name: Sample\nWebsite: https://example.com\nEmail: Team@example.com\nPhone: 0491 570 006").company_name,"Sample");
+});
+test("CSV round trip and safer cells",()=>{
+    const row=normalizeLead({...qualified,phone:"+61491570006",notes:'test, "quotes"\nnew line'});
+    const csv=leadsCSV([row]);
+    assert.ok(csv.includes("'+61491570006"));
+    assert.equal(normalizeLead(parseCSV(csv)[0]).notes,row.notes);
+    assert.equal(normalizeLead(parseCSV(csv)[0]).phone,row.phone);
+    assert.throws(()=>parseCSV("wrong,columns\na,b"));
+});
+test("conservative duplication and denial",()=>{
+    const base=normalizeLead(qualified);
+    const result=mergeLeads([base],[{...qualified,contact_basis:"denied"}]);
+    assert.deepEqual([result.added,result.skipped,result.leads[0].contact_basis],[0,1,"denied"]);
+    assert.equal(mergeLeads([base],[{...qualified,legal_id:"different legal entity"}]).added,1);
+    assert.equal(normalizeRFQ({market:"AE",title:"Box inquiry",source_url:"javascript:alert(1)"}).source_url,"");
+});
+test("public search catalog",()=>{
+    assert.equal(catalog.searches.AU.length+catalog.searches.AE.length+catalog.platform.length,174);
+    assert.equal(catalog.native.length,110);
+    for(const row of [...catalog.searches.AU,...catalog.searches.AE,...catalog.platform.map(item=>item.slice(1))]){
+        const [,searcher,,target,query,url]=row;
+        assert.ok(target && searcher);
+        assert.equal(new URL(url).searchParams.get("q"),query);
+        assert.match(query,/alibaba/i);
+    }
+});

@@ -1,0 +1,363 @@
+import catalog from "./catalog.js";
+import {markets, labels, basisLabels, channelLabels, stages, pointOptions, safeURL, scoreLead, phoneInfo,
+    normalizeLead, normalizeRFQ, mergeLeads, parseCSV, leadsCSV, extractBusiness} from "./core.mjs";
+
+const $=(s)=>document.querySelector(s);
+const view=$("#view");
+const panel=$("#panel");
+const storeKey="packaging-lead-desk-2026-v1";
+const routes={
+    home:["▦","总览"],leads:["◎","企业线索"],search:["⌕","搜索库"],rfq:["▤","采购询价"],guide:["◇","实操手册"]
+};
+const defaults={market:"AU",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"main",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:""};
+const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"已归档"};
+const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
+const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
+const filters={...defaults};
+let route="home", toastTimer, storageIssue=false;
+const esc=(value)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
+const values=(obj)=>Object.entries(obj);
+const external=(url,label,classes="button secondary compact")=>safeURL(url)?
+    '<a class="'+classes+'" href="'+esc(safeURL(url))+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':"";
+const action=(name,label,classes="button",key="")=>'<button class="'+classes+'" type="button" data-action="'+name+'"'+(key?' data-key="'+esc(key)+'"':"")+'>'+esc(label)+'</button>';
+function restore() {
+    try{
+        const raw=localStorage.getItem(storeKey);
+        if(!raw) return {leads:[],rfqs:[]};
+        const value=JSON.parse(raw);
+        return {leads:(value.leads||[]).map(normalizeLead).filter(Boolean),rfqs:(value.rfqs||[]).map(normalizeRFQ).filter(Boolean)};
+    }catch{storageIssue=true;return {leads:[],rfqs:[]};}
+}
+let data=restore();
+function persist(next){
+    try{localStorage.setItem(storeKey,JSON.stringify(next));}
+    catch{toast("浏览器存储不可写。请保留已有备份或为本站开启存储。");return false;}
+    data=next;
+    if(!panel.open) render(false);
+    return true;
+}
+function toast(text){
+    const el=$("#toast");
+    el.textContent=text; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2800);
+}
+function nav(){
+    const links=Object.entries(routes).map(([id,[icon,label]])=>'<a class="nav-link" href="#'+id+'" '+(id===route?'aria-current="page"':"")+'><span class="nav-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span></a>').join("");
+    $("#desktop-nav").innerHTML=links;
+    $("#mobile-nav").innerHTML=links;
+    $("#location-label").textContent=routes[route][1];
+}
+function header(title,desc,controls=""){return '<div class="page-heading"><div><h1>'+title+'</h1><p class="subtitle">'+desc+'</p></div>'+(controls?'<div class="actions">'+controls+'</div>':"")+'</div>';}
+const empty=(title,description,control="")=>'<div class="empty"><h2>'+title+'</h2><p>'+description+'</p>'+(control?'<div>'+control+'</div>':"")+'</div>';
+const badge=(name,status="")=>'<span class="badge '+status+'">'+esc(name)+'</span>';
+const marketBadge=(market)=>'<span class="code-label '+(market==="AE"?"ae":"")+'">'+esc(markets[market])+'</span>';
+const match=(needle,...parts)=>!needle||parts.join(" ").toLowerCase().includes(needle.trim().toLowerCase());
+function select(name, options, val, title, isFilter=false) {
+    return '<select '+(isFilter?'data-filter="':'name="')+name+'" aria-label="'+esc(title)+'">'+options.map(([key,label])=>
+        '<option value="'+esc(key)+'" '+(String(val??"")===String(key)?"selected":"")+'>'+esc(label)+'</option>').join("")+'</select>';
+}
+const filterSelect=(name,options,title)=>select(name,options,filters[name],title,true);
+const filterInput=(name,hint)=>'<label class="search-field"><input type="search" placeholder="'+esc(hint)+'" aria-label="'+esc(hint)+'" data-filter="'+name+'" value="'+esc(filters[name])+'"></label>';
+const controls=(arr)=>'<div class="filters">'+arr.join("")+'</div>';
+function tabs(name,options){return '<div class="tabs">'+options.map(([key,label])=>'<button class="tab" data-action="tab" data-filter-name="'+name+'" data-key="'+key+'" aria-pressed="'+(filters[name]===key)+'">'+label+'</button>').join("")+'</div>';}
+function scoreTile(label,val,good=false){return '<div class="score '+(good?"good":"")+'">'+label+'<strong>'+val+'</strong></div>';}
+function scores(value){return '<div class="record-scores">'+scoreTile("合格",value.qualification,value.gate==="VERIFIED")+scoreTile("开发",value.priority,value.segment==="优质买家")+scoreTile("触达",value.outreach,value.outreach===100)+'</div>';}
+const stat=(label,value,link)=>'<a class="stat" href="#'+link+'"><span>'+label+'</span><strong>'+value+'</strong></a>';
+function home() {
+    const all=data.leads.map(lead=>[lead,scoreLead(lead)]);
+    const ready=all.filter(([,score])=>score.gate==="VERIFIED"&&score.segment==="优质买家"&&score.outreach===100);
+    const due=all.filter(([lead])=>lead.next_date&&lead.stage!=="closed").sort((a,b)=>a[0].next_date.localeCompare(b[0].next_date)).slice(0,4);
+    return '<section class="hero"><div class="hero-text"><h1>包装获客工作台</h1><p>为澳洲与阿联酋的硬礼盒、EVA 内衬生意，找客户、核证据、跟进询价。</p><div class="actions"><a class="button inverse" href="#search">开始搜索</a>'+action("new-lead","＋ 新增线索","button outline-white")+'</div></div><div class="hero-map" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span><strong class="node">AU · 澳洲</strong><strong class="node">AE · 阿联酋</strong></div></section>'+
+        '<div class="metrics">'+stat("企业线索",all.length,"leads")+stat("已核合格",all.filter(([,s])=>s.gate==="VERIFIED").length,"leads")+stat("可优先触达",ready.length,"leads")+stat("跟踪询价",data.rfqs.filter(r=>r.status!=="closed").length,"rfq")+'</div>'+
+        '<div class="home-grid"><section class="section"><div class="section-head"><h2>两个主做市场</h2><a class="text-button" href="#search">查看搜索库</a></div><div class="market-grid">'+
+        [['AU','澳大利亚','企业礼品、促销经销和独立香氛品牌。用 ABN 核登记。'],['AE','阿联酋','企业礼品、香氛包装及转口贸易商。核牌照与目的地。']].map(([code,name,desc])=>
+            '<a class="market-card" href="#search" data-action="market-search" data-key="'+code+'"><span class="code-label '+(code==="AE"?"ae":"")+'">'+code+'</span><h3>'+name+'</h3><p>'+desc+'</p></a>').join("")+
+        '</div></section><section class="section"><div class="section-head"><h2>待跟进</h2><a class="text-button" href="#leads">管理线索</a></div>'+
+        (due.length?'<div class="list">'+due.map(([lead,s])=>'<div class="card"><button class="company-btn" data-action="edit-lead" data-key="'+esc(lead.id)+'">'+esc(lead.company_name)+'</button><div class="record-meta">'+esc(lead.next_date)+' · '+esc(lead.next_step||s.outreachStatus)+'</div></div>').join("")+'</div>':
+            '<div class="home-empty"><p>暂无已设置日期的线索。可新增企业，或导入现有台账。</p>'+action("backup","打开导入","text-button")+'</div>')+'</section></div>';
+}
+function leadRows(){
+    const rows=data.leads.map(lead=>[lead,scoreLead(lead)]).filter(([lead,score])=>
+        (filters.leadMarket==="all"||lead.market===filters.leadMarket)&&
+        (filters.leadStage==="all"||lead.stage===filters.leadStage||score.gate===filters.leadStage)&&
+        match(filters.leadText,lead.company_name,lead.city,lead.email,lead.notes,labels[lead.buyer_type]));
+    rows.sort((a,b)=>b[1].priority-a[1].priority||b[1].qualification-a[1].qualification||a[0].company_name.localeCompare(b[0].company_name,"zh"));
+    if(!rows.length) return empty(data.leads.length?"没有匹配线索":"企业线索为空",
+        data.leads.length?"更改搜索词、市场或状态。":"新增一个客户，或导入自己的 JSON／CSV。",action(data.leads.length?"reset-leads":"new-lead",data.leads.length?"清空筛选":"新增线索"));
+    return '<p class="result-count">显示 '+rows.length+' 家企业</p><div class="list">'+rows.map(([lead,s])=>{
+        const marker=s.gate==="VERIFIED"?"good":s.gate==="PENDING"?"warn":"bad";
+        return '<article class="card record"><div><button class="company-btn" data-action="edit-lead" data-key="'+esc(lead.id)+'">'+esc(lead.company_name)+'</button><div class="record-meta">'+esc(markets[lead.market])+' · '+esc(labels[lead.buyer_type]||"类型待定")+(lead.city?' · '+esc(lead.city):"")+'</div><div class="record-meta">'+badge(gateLabels[s.gate],marker)+' '+badge(stages[lead.stage])+' '+esc(s.outreachStatus)+'</div></div>'+
+            scores(s)+'<div class="actions">'+action("edit-lead","查看与编辑","button secondary compact",lead.id)+external(lead.website,"官网")+'</div></article>';
+    }).join("")+'</div>';
+}
+function leads(){return header("企业线索","三张评分分别判断合格、开发优先级和触达依据。",action("new-lead","＋ 新增")+
+    action("extract","文本提取","button secondary"))+controls([filterInput("leadText","搜索公司、城市或备注"),filterSelect("leadMarket",[["all","所有市场"],...values(markets)],"市场"),filterSelect("leadStage",[["all","所有状态"],...values(stages),...values(gateLabels)],"状态")])+'<div id="rows">'+leadRows()+'</div>';}
+function marketPortals(market){
+    return market==="AU"?
+        [["ABN Lookup","https://abr.business.gov.au/"],["Yellow Pages","https://www.yellowpages.com.au/"],["APPA","https://appa.com.au/"],["Google Maps","https://www.google.com/maps/search/corporate+gifts+Sydney/"]]:
+        [["Dubai 牌照","https://app.invest.dubai.ae/search-license"],["UAE Yellow Pages","https://www.yellowpages.ae/"],["DMCC 名录","https://dmcc.ae/business-directory"],["TradeWheel","https://www.tradewheel.com/buyers/gift-boxes/uae/"]];
+}
+const nativeLinks={
+    "LinkedIn 职务":"https://www.linkedin.com/search/results/people/","Facebook 群组":"https://www.facebook.com/search/groups/","Facebook 企业主页":"https://www.facebook.com/",
+    Instagram:"https://www.instagram.com/","Yellow Pages AU":"https://www.yellowpages.com.au/","White Pages AU":"https://www.whitepages.com.au/",
+    Hotfrog:"https://www.hotfrog.com.au/",IndustrySearch:"https://www.industrysearch.com.au/directory",PureLocal:"https://www.purelocal.com.au/", "Local.com.au":"https://local.com.au/",
+    "ABN Lookup":"https://abr.business.gov.au/",APPA:"https://appa.com.au/",AGHA:"https://agha.com.au/","Australia–UAE Business Council":"https://ausuaebc.com/our-members",
+    "Etisalat Yellow Pages":"https://www.yellowpages.ae/","UAE Yellow Pages":"https://www.uae-yellowpages.ae/",ATNinfo:"https://www.atninfo.com/",AIWA:"https://aiwa.ae/",
+    "Dubai Yellow Pages":"https://www.dubaiyellowpagesonline.com/","Invest in Dubai":"https://app.invest.dubai.ae/search-license",DMCC:"https://dmcc.ae/business-directory",
+    "Dubai Chambers":"https://www.dubaichambers.com/","Gifts & Lifestyle Middle East":"https://exhibitor.giftslifestyleme.com/","Australian Business Council Dubai":"https://www.abcduae.com/",
+    Tradeling:"https://ent.tradeling.com/",TradeWheel:"https://www.tradewheel.com/buyers/gift-boxes/uae/",Abraa:"https://www.abraa.com/rfqs",
+    "Dubai Traders":"https://www.dubaidet.gov.ae/en/newsroom/press-releases/dubai-traders-initiative","Dubai Yellow Pages B2B":"https://www.dubaiyellowpagesonline.com/"
+};
+function searchRows(){
+    let rows=[];
+    if(filters.searchKind==="native"){
+        rows=catalog.native.filter(row=>row[0]===filters.market).map(([,channel,term,target],i)=>({
+            id:"native-"+filters.market+"-"+i,engine:"",role:channel,target,query:term,
+            url:channel==="Google Maps"?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(term):nativeLinks[channel]
+        }));
+    } else {
+        const source=filters.searchKind==="main"?catalog.searches[filters.market]:catalog.platform.filter(row=>row[0]===filters.market).map(row=>row.slice(1));
+        rows=source.map(([id,engine,role,target,query,url])=>({id,engine,role,target,query,url}));
+    }
+    rows=rows.filter(row=>(filters.searchKind==="native"||filters.engine==="all"||row.engine===filters.engine)&&
+        (filters.searchKind!=="main"||filters.buyer==="all"||row.role===filters.buyer)&&match(filters.term,row.role,row.target,row.query,row.engine));
+    if(!rows.length) return empty("找不到相关指令","试试更宽的搜索词，或切换引擎与买家类型。");
+    return '<p class="result-count">'+rows.length+' 条 '+(filters.searchKind==="native"?"站内定位词":"联网搜索指令")+'</p><div class="search-body">'+rows.map(row=>
+        '<article class="card query"><div class="card-top"><h3>'+esc(row.role)+'</h3>'+(row.engine?badge(row.engine):"")+'</div><p>'+esc(row.target)+'</p><pre dir="auto">'+esc(row.query)+'</pre><div class="actions">'+action("copy-query","复制","button secondary compact",row.query)+external(row.url,row.engine?"联网搜索":"打开平台")+'</div></article>').join("")+'</div>';
+}
+function search(){
+    const sets=filters.searchKind==="main"?[filterSelect("engine",[["all","全部引擎"],["Google","Google"],["Bing","Bing"]],"引擎"),filterSelect("buyer",[["all","全部买家"],...Object.values(labels).map(x=>[x,x])],"买家类型")]:
+        filters.searchKind==="cross"?[filterSelect("engine",[["all","全部引擎"],["Google","Google"],["Bing","Bing"]],"引擎")]:[];
+    return header("搜索库","按市场、买家画像与渠道定位公开结果。")+
+        tabs("market",values(markets))+tabs("searchKind",[["main","Google / Bing"],["cross","跨平台"],["native","站内定位"]])+
+        '<div class="actions" style="margin-bottom:13px">'+marketPortals(filters.market).map(([label,url])=>external(url,label)).join("")+'</div>'+
+        controls([filterInput("term","搜索词、画像或渠道"),...sets])+'<div id="rows">'+searchRows()+'</div>';
+}
+function rfqRows(){
+    const rows=data.rfqs.filter(row=>(filters.rfqMarket==="all"||row.market===filters.rfqMarket)&&match(filters.rfqText,row.title,row.reference,row.requirements,row.notes))
+        .sort((a,b)=>(a.status==="closed")-(b.status==="closed")||(a.next_date||"9999").localeCompare(b.next_date||"9999"));
+    if(!rows.length) return empty(data.rfqs.length?"没有匹配的询价":"暂无询价",data.rfqs.length?"换一个市场或搜索词。":"发现 RFQ 后，保存原帖、需求和当前核验状态。",action("new-rfq","新增询价"));
+    return '<p class="result-count">显示 '+rows.length+' 条询价</p><div class="list">'+rows.map(row=>
+        '<article class="card"><div class="card-top"><button class="company-btn" data-action="edit-rfq" data-key="'+esc(row.id)+'">'+esc(row.title)+'</button><div class="actions">'+marketBadge(row.market)+' '+badge(rfqStates[row.status],row.status==="open"?"good":row.status==="verify"?"warn":"")+'</div></div>'+
+        '<p class="record-meta">'+esc(row.requirements||"待补充规格")+'</p>'+(row.next_date?'<p class="record-meta">跟进日期 '+esc(row.next_date)+'</p>':"")+'<div class="actions">'+action("edit-rfq","查看与编辑","button secondary compact",row.id)+external(row.source_url,"原帖")+'</div></article>').join("")+'</div>';
+}
+function rfq(){return header("采购询价","把平台原帖、规格、数量和跟进状态保存在一起。",action("new-rfq","＋ 新增询价"))+
+    '<div class="actions" style="margin-bottom:14px">'+external("https://www.tradewheel.com/buyers/gift-boxes/australia/","澳洲报价入口")+external("https://www.tradewheel.com/buyers/gift-boxes/uae/","阿联酋报价入口")+external("https://www.abraa.com/rfqs","Abraa RFQ")+'</div>'+
+    controls([filterInput("rfqText","搜索询价、项目号或内容"),filterSelect("rfqMarket",[["all","所有市场"],...values(markets)],"市场")])+'<div id="rows">'+rfqRows()+'</div>';}
+function guide(){return header("实操手册","词库、目录、规模核验、触达规则、话术和执行步骤。")+
+    '<div class="guide-intro"><a class="button secondary" href="./assets/guide.html" target="_blank" rel="noopener">单页打开手册</a><a class="button secondary" href="./assets/offline-tool.zip" download>离线 Python 工具</a></div><iframe class="guide-frame" title="澳洲与阿联酋获客手册" src="./assets/guide.html" loading="lazy"></iframe>';}
+function render(top=true) {
+    nav();
+    view.innerHTML=({home,leads,search,rfq,guide})[route]();
+    if(top) window.scrollTo(0,0);
+}
+function refreshRows(){
+    const elem=$("#rows");
+    if(elem) elem.innerHTML=({search:searchRows,leads:leadRows,rfq:rfqRows})[route]();
+}
+function routing(){
+    const hash=location.hash.slice(1);
+    route=Object.hasOwn(routes,hash)?hash:"home";
+    render();
+}
+window.addEventListener("hashchange",routing);
+const info=(text)=>'<p class="note">'+esc(text)+'</p>';
+const field=(title,name,value,opts={})=>{
+    const kind=opts.kind||"text";
+    let input=opts.options?select(name,opts.options,value,title):kind==="textarea"?
+        '<textarea name="'+name+'" rows="3" placeholder="'+esc(opts.placeholder||"")+'">'+esc(value)+'</textarea>':
+        '<input name="'+name+'" type="'+kind+'" '+(opts.required?'required ':"")+(kind==="number"?'min="0" max="1000000000000" step="'+(name==="employees_upper"?"1":"0.01")+'" ':"")+
+        'value="'+esc(value)+'" maxlength="2000" placeholder="'+esc(opts.placeholder||"")+'">';
+    return '<label class="field '+(opts.wide?"span":"")+'" '+(opts.market?'data-market="'+opts.market+'"':"")+'><span>'+esc(title)+'</span>'+input+'</label>';
+};
+const group=(html)=>'<div class="form-grid">'+html+'</div>';
+const section=(title,html)=>'<details><summary>'+title+'</summary><div class="details-body">'+html+'</div></details>';
+const fieldSource=(title,name,lead,opts={})=>field(title,name,lead[name]??"",opts);
+const optsOf=(list)=>({options:values(list)});
+const yesNo={no:"否／未核",yes:"是"};
+function frame(title,body,foot=""){
+    const open=panel.open;
+    panel.innerHTML='<div class="dialog-head"><h2 id="panel-title" class="panel-title">'+esc(title)+'</h2><button type="button" class="dialog-close" data-action="close" aria-label="关闭">×</button></div>'+
+        '<div class="dialog-body">'+body+'</div>'+(foot?'<div class="dialog-foot">'+foot+'</div>':"");
+    if(!open) panel.showModal();
+    panel.scrollTop=0;
+}
+function leadForm(seed={}){
+    const existing=Boolean(seed.id);
+    const lead={market:filters.leadMarket==="all"?filters.market:filters.leadMarket,stage:"new",...seed};
+    const input=(title,name,opts={})=>fieldSource(title,name,lead,opts);
+    const register={unknown:"未知",active:"有效登记",inactive:"已停业／注销"};
+    const owners={unknown:"未知",independent:"已核独立",group:"集团或连锁",china_supplier:"中国供应商"};
+    const roles={unknown:"未知",buyer:"已核采购角色",peer:"同行",irrelevant:"无关／不实"};
+    const uae={unknown:"未知",micro_small:"已核小微",large:"已核不符合小微"};
+    const buyerOpts=[["","请选择"],...values(labels)];
+    const qualification=group(input("登记状态","registration_status",optsOf(register))+input("法定登记号","legal_id")+
+        input("登记证据","registration_evidence",{wide:true,kind:"textarea"})+input("独立性","ownership",optsOf(owners))+input("买家身份","role_status",optsOf(roles))+
+        input("独立归属证据","ownership_evidence",{wide:true,kind:"textarea"})+input("已核员工人数","employees_upper",{kind:"number"})+
+        input("至少两类小团队信号","size_signal",optsOf(yesNo))+input("员工或小微证据","employees_evidence",{kind:"textarea",wide:true})+
+        input("AU 年营收，澳元","annual_revenue_aud_upper",{kind:"number",market:"AU"})+input("AU 年营收证据","revenue_evidence",{market:"AU"})+
+        input("UAE 官方小微口径","uae_size_status",{...optsOf(uae),market:"AE"})+input("UAE 经营范围证据","trade_scope_evidence",{market:"AE"}));
+    const priority=group(Object.entries(pointOptions).map(([key,options])=>
+        input(pointLabels[key],key,{options:options.map(([points,label])=>[points,points+" · "+label])})).join(""));
+    const permission=group(input("授权类型","contact_basis",optsOf(basisLabels))+input("本次联系渠道","contact_channel",{options:[["","请选择"],...values(channelLabels)]})+
+        input("主题与授权一致","scope_match",optsOf(yesNo))+input("同意或邀请证据","permission_evidence",{wide:true,kind:"textarea"}));
+    const body='<form id="lead-form" data-id="'+esc(lead.id||"")+'"><div class="live" id="live-score"></div><p class="form-errors" role="alert" id="form-error"></p>'+
+        group(input("公司名称","company_name",{required:true})+input("市场","market",optsOf(markets))+input("买家类型","buyer_type",{options:buyerOpts})+
+        input("城市","city")+input("官网","website",{kind:"url",placeholder:"https://…"})+input("证据链接","source_url",{kind:"url",placeholder:"https://…"})+
+        input("商务邮箱","email",{kind:"email"})+input("公开商务号码","phone",{kind:"tel"})+
+        '<div class="span record-meta" id="phone-info"></div>'+input("阶段","stage",optsOf(stages))+input("跟进日期","next_date",{kind:"date"})+
+        input("下一步","next_step",{wide:true})+input("备注","notes",{kind:"textarea",wide:true}))+
+        section("合格判定证据",qualification)+section("优先开发选项",priority)+section("触达依据",permission)+'</form>';
+    frame(existing?"编辑企业线索":"新增企业线索",body,(existing?action("delete-lead","删除","button danger",lead.id):"")+
+        action("close","取消","button secondary")+'<button type="submit" form="lead-form" class="button">保存线索</button>');
+    updateLive();
+}
+function updateLive(){
+    const form=$("#lead-form");
+    if(!form) return;
+    const raw=Object.fromEntries(new FormData(form));
+    raw.company_name=raw.company_name||"新公司";
+    const row=normalizeLead(raw), s=scoreLead(row);
+    $("#live-score").innerHTML=scores(s)+'<div class="record-meta">'+esc(gateLabels[s.gate]+" · "+s.segment+" · "+s.outreachStatus)+
+        (s.reasons.length?'　'+esc(s.reasons.join("、")):"")+'</div>';
+    const phone=phoneInfo(raw.phone,row.market);
+    $("#phone-info").textContent=phone.message?(phone.e164+" "+phone.message+"。格式通过仅用于校验，触达依据单独核验。").trim():"";
+    form.querySelectorAll("[data-market]").forEach(elem=>elem.hidden=elem.dataset.market!==row.market);
+}
+function rfqForm(seed={}){
+    const row={market:filters.rfqMarket==="all"?filters.market:filters.rfqMarket,status:"verify",...seed};
+    const input=(title,name,opts={})=>fieldSource(title,name,row,opts);
+    const body='<form id="rfq-form" data-id="'+esc(row.id||"")+'"><p class="form-errors" role="alert" id="form-error"></p>'+
+        group(input("询价主题","title",{required:true,wide:true})+input("市场","market",optsOf(markets))+input("平台编号","reference")+
+        input("原帖链接","source_url",{wide:true,kind:"url",placeholder:"https://…"})+
+        input("当前状态","status",optsOf(rfqStates))+input("跟进日期","next_date",{kind:"date"})+
+        input("产品、数量、交付要求","requirements",{wide:true,kind:"textarea"})+input("买方核验或跟进备注","notes",{wide:true,kind:"textarea"}))+'</form>';
+    frame(seed.id?"编辑采购询价":"新增采购询价",body,(seed.id?action("delete-rfq","删除","button danger",seed.id):"")+
+        action("close","取消","button secondary")+'<button type="submit" form="rfq-form" class="button">保存询价</button>');
+}
+function backup(){
+    frame("备份与导入",'<p class="note">企业、评分证据与询价保存在当前浏览器。跨设备可导出 JSON，再在另一部设备导入。CSV 支持企业线索，原有记录按登记号或同名同域去重保留。</p>'+
+        '<div class="actions" style="margin-top:15px">'+action("import","选择 JSON / CSV")+action("json","完整备份 JSON","button secondary")+action("csv","企业 CSV","button secondary")+
+        '</div><input class="hidden-file" id="import-file" type="file" accept=".json,.csv,application/json,text/csv"><p class="record-meta">现在有 '+data.leads.length+' 家企业和 '+data.rfqs.length+' 条询价。</p>',action("close","关闭","button secondary"));
+}
+function extractDialog(){
+    frame("从网页文本提取企业",info("粘贴已获准保存的企业网页文本。提取在当前设备进行，填入的候选值需要核实。")+
+        '<form id="extract-form">'+group(field("本地文字／HTML","content","",{wide:true,kind:"textarea",placeholder:"Company name: … / Website: … / Phone: …"}))+'</form>',
+        action("close","取消","button secondary")+'<button type="submit" form="extract-form" class="button">提取到新增表单</button>');
+}
+function download(filename,content,type) {
+    const href=URL.createObjectURL(new Blob([content],{type}));
+    const anchor=document.createElement("a");
+    anchor.href=href; anchor.download=filename; document.body.append(anchor); anchor.click();
+    anchor.remove(); setTimeout(()=>URL.revokeObjectURL(href),1500);
+}
+async function importFile(file){
+    if(!file) return;
+    if(file.size>5_000_000) {toast("请把文件拆分到 5 MB 以内。");return;}
+    try{
+        const content=await file.text();
+        const imported=/\.csv$/i.test(file.name)?{leads:parseCSV(content),rfqs:[]}:
+            JSON.parse(content.replace(/^\uFEFF/,""));
+        if(!imported||(!Array.isArray(imported.leads)&&!Array.isArray(imported.rfqs)&&!Array.isArray(imported))) throw Error("文件没有可导入的线索或询价数组。");
+        const leadRows=Array.isArray(imported)?imported:imported.leads||[];
+        const offers=Array.isArray(imported.rfqs)?imported.rfqs:[];
+        if(!Array.isArray(leadRows)||leadRows.length+offers.length>5000) throw Error("每次导入限 5,000 行。");
+        const merged=mergeLeads(data.leads,leadRows);
+        const rfqs=[...data.rfqs];
+        let added=0;
+        for (const offer of offers){
+            const row=normalizeRFQ(offer);
+            if(row&&!rfqs.some(item=>item.id===row.id||(row.source_url&&row.market===item.market&&item.source_url===row.source_url))){
+                rfqs.push(row);added++;
+            }
+        }
+        if(!persist({leads:merged.leads,rfqs})) return;
+        panel.close(); render(false);
+        toast("导入 "+merged.added+" 家企业、"+added+" 条询价。跳过重复或无效企业 "+(merged.skipped+merged.invalid)+" 条。");
+    }catch(error){toast("导入失败："+error.message);}
+}
+async function copy(text){
+    try{await navigator.clipboard.writeText(text);}
+    catch{
+        const temp=document.createElement("textarea");
+        temp.value=text; document.body.append(temp); temp.select();
+        const success=document.execCommand("copy"); temp.remove();
+        if(!success) {toast("请长按选中文字复制。");return;}
+    }
+    toast("已复制");
+}
+function deletion(type,key) {
+    const isLead=type==="lead";
+    const values=isLead?data.leads:data.rfqs;
+    const row=values.find(item=>item.id===key);
+    if(!row) return;
+    frame("确认删除",'<p>删除 '+esc(row.company_name||row.title)+'？此操作会移除当前浏览器中的这条记录。</p>',
+        action(isLead?"edit-lead":"edit-rfq","返回","button secondary",key)+action(isLead?"confirm-lead":"confirm-rfq","删除记录","button danger",key));
+}
+document.addEventListener("click",event=>{
+    if(event.target.closest(".skip")){event.preventDefault();$("#content").focus();return;}
+    const elem=event.target.closest("[data-action]");
+    if(!elem) return;
+    const {action:name,key}=elem.dataset;
+    if(name==="market-search"){filters.market=key;filters.searchKind="main";filters.term="";filters.buyer="all";filters.engine="all";if(route==="search") render(false);return;}
+    if(name==="backup") backup();
+    else if(name==="close") panel.close();
+    else if(name==="tab"){filters[elem.dataset.filterName]=key;render(false);}
+    else if(name==="new-lead") leadForm();
+    else if(name==="edit-lead"){const row=data.leads.find(r=>r.id===key); if(row) leadForm(row);}
+    else if(name==="new-rfq") rfqForm();
+    else if(name==="edit-rfq"){const row=data.rfqs.find(r=>r.id===key); if(row) rfqForm(row);}
+    else if(name==="copy-query") copy(key);
+    else if(name==="extract") extractDialog();
+    else if(name==="import") $("#import-file")?.click();
+    else if(name==="json") download("packaging-leads-backup.json",JSON.stringify({schema:1,...data},null,2),"application/json;charset=utf-8");
+    else if(name==="csv") download("packaging-leads.csv",leadsCSV(data.leads),"text/csv;charset=utf-8");
+    else if(name==="reset-leads"){filters.leadMarket="all";filters.leadStage="all";filters.leadText="";render(false);}
+    else if(name==="delete-lead"||name==="delete-rfq") deletion(name==="delete-lead"?"lead":"rfq",key);
+    else if(name==="confirm-lead"||name==="confirm-rfq"){
+        const bucket=name==="confirm-lead"?"leads":"rfqs";
+        if(persist({...data,[bucket]:data[bucket].filter(row=>row.id!==key)})){panel.close();render(false);toast("记录已删除");}
+    }
+});
+document.addEventListener("input",event=>{
+    const {filter}=event.target.dataset;
+    if(filter){filters[filter]=event.target.value;refreshRows();}
+    if(event.target.form?.id==="lead-form") updateLive();
+});
+document.addEventListener("change",event=>{
+    const {filter}=event.target.dataset;
+    if(filter){filters[filter]=event.target.value;refreshRows();}
+    if(event.target.id==="import-file") importFile(event.target.files[0]);
+    if(event.target.form?.id==="lead-form") updateLive();
+});
+document.addEventListener("submit",event=>{
+    const {id}=event.target;
+    if(!["lead-form","rfq-form","extract-form"].includes(id)) return;
+    event.preventDefault();
+    const raw=Object.fromEntries(new FormData(event.target));
+    if(id==="extract-form"){
+        if(!raw.content.trim()){toast("先粘贴企业网页文本。");return;}
+        const candidate=extractBusiness(raw.content);
+        leadForm(candidate);
+        toast(Object.values(candidate).some(Boolean)?"已填入候选信息，请复核。":"未识别出常见字段，可手工录入。");
+        return;
+    }
+    raw.id=event.target.dataset.id;
+    const isLead=id==="lead-form";
+    const row=isLead?normalizeLead(raw):normalizeRFQ(raw);
+    if(!row){$("#form-error").textContent="请填写名称和市场。";return;}
+    const bucket=isLead?"leads":"rfqs";
+    const others=data[bucket].filter(item=>item.id!==row.id);
+    if(isLead&&mergeLeads(others,[row]).skipped){$("#form-error").textContent="检测到重复企业。请更新已有记录。";return;}
+    if(!isLead&&row.source_url&&others.some(item=>item.market===row.market&&item.source_url===row.source_url)){
+        $("#form-error").textContent="这个原帖已记录。请编辑已有询价。";return;
+    }
+    if(!persist({...data,[bucket]:[...others,row]})) return;
+    panel.close(); render(false); toast(isLead?"线索已保存":"询价已保存");
+});
+window.addEventListener("storage",event=>{
+    if(event.key===storeKey&&!panel.open){data=restore();render(false);}
+});
+routing();
+if(storageIssue) toast("未能读取此浏览器工作区。可从备份恢复。");
+if("serviceWorker" in navigator && location.protocol!=="file:") navigator.serviceWorker.register("./sw.js").catch(()=>{});
