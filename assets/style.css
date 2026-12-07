@@ -168,3 +168,9 @@ details .form-grid{margin-top:5px}
 @media(max-width:385px){.discovery-filters{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
 .discovery-filters{padding:0;border:0;margin:0 0 12px;min-width:0}
+.demand-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;margin:0 0 14px}
+.rq-details{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}
+.rq-details div:nth-child(n+3){grid-column:1/-1}
+.rq-details dt{font-size:.825rem;font-weight:700;color:var(--muted)}
+.rq-details dd{margin:1px 0 0}
+.purchasing-proof{border-radius:9px;background:var(--green-soft);color:var(--green);padding:9px 11px;font-size:.95rem}

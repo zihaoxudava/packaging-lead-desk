@@ -1,0 +1,207 @@
+{
+  "checked": "2026-12-07",
+  "official": [
+    {
+      "market": "AU",
+      "name": "A&M Packaging",
+      "host": "ampackaging.com.au",
+      "url": "https://ampackaging.com.au/",
+      "status": "reviewed",
+      "summary": "官网展示食品和零售包装服务及供应能力。页面未发现向供应商征购定制硬礼盒或 EVA 的邀约。"
+    },
+    {
+      "market": "AU",
+      "name": "AA Sunstate Packaging",
+      "host": "sunstatepackaging.com.au",
+      "url": "https://www.sunstatepackaging.com.au/market-we-serve/",
+      "status": "reviewed",
+      "summary": "官网介绍塑料袋、包装薄膜及回收服务。未发现相关礼盒采购公告。"
+    },
+    {
+      "market": "AU",
+      "name": "AAA Packaging Supplies",
+      "host": "aaapackaging.com.au",
+      "url": "https://omnipackaging.com/en-au",
+      "status": "reviewed",
+      "summary": "品牌入口跳转到 Omni，公开页展示包装和设备供应。未找到目标产品采购邀请。"
+    },
+    {
+      "market": "AU",
+      "name": "Abbe Industrial Packaging",
+      "host": "abbe.com.au",
+      "url": "https://www.abbe.com.au/",
+      "status": "unavailable",
+      "summary": "本轮未能读取该官网入口，采购方向未核。"
+    },
+    {
+      "market": "AU",
+      "name": "Bundl Gifting",
+      "host": "bundlgifting.com.au",
+      "url": "https://bundlgifting.com.au/products/white-branded-magnetic-boxes-vinyl",
+      "status": "reviewed",
+      "summary": "官网有白色定制磁吸礼盒商品，公开页是销售入口。未看到外采硬盒或 EVA 邀约。"
+    },
+    {
+      "market": "AU",
+      "name": "ÖRÖK Fragrances",
+      "host": "orokfragrances.au",
+      "url": "https://orokfragrances.au/products/discovery-kit",
+      "status": "reviewed",
+      "summary": "官网有试香套装销售页，未找到明确的包装采购规格、数量或报价邀请。"
+    },
+    {
+      "market": "AU",
+      "name": "PromoMate",
+      "host": "promomate.com.au",
+      "url": "https://www.promomate.com.au/about-us/",
+      "status": "reviewed",
+      "summary": "官网列出礼盒、促销品和礼管等商品目录。未发现目标品类的采购公告。"
+    },
+    {
+      "market": "AU",
+      "name": "Bang Packaging",
+      "host": "bangpackaging.com.au",
+      "url": "https://bangpackaging.com.au/faqs/",
+      "status": "reviewed",
+      "summary": "官网列本地制造和进口服务，并提供面向自身客户的报价流程。未找到正在招募该品类供应商的项目。"
+    },
+    {
+      "market": "AE",
+      "name": "Adam Packaging Materials L.L.C",
+      "host": "adampackuae.com",
+      "url": "https://adampackuae.com/",
+      "status": "reviewed",
+      "summary": "官网显示面向 UAE 客户出售纸箱、薄膜等；现货销售页未列定制硬盒或 EVA 采购。"
+    },
+    {
+      "market": "AE",
+      "name": "Al Bahri Packaging Materials Industry",
+      "host": "albahripackaging.com",
+      "url": "https://www.albahripackaging.com/about.html",
+      "status": "reviewed",
+      "summary": "官网介绍纸杯等包装供应业务。未找到向外发出的礼盒或内衬采购要求。"
+    },
+    {
+      "market": "AE",
+      "name": "Artara",
+      "host": "artara.ae",
+      "url": "https://artara.ae/custom/",
+      "status": "reviewed",
+      "summary": "官网接受客户下单定制礼盒。没有公开看到买家向供应商发出的采购要求。"
+    },
+    {
+      "market": "AE",
+      "name": "Atelier T",
+      "host": "ateliert.ae",
+      "url": "https://ateliert.ae/events-and-gifts/",
+      "status": "reviewed",
+      "summary": "官网为活动提供定制香水礼赠，未找到正在采购礼盒或内衬的公告。"
+    },
+    {
+      "market": "AE",
+      "name": "Olive Tree Global",
+      "host": "olivetreeae.com",
+      "url": "https://olivetreeae.com/",
+      "status": "reviewed",
+      "summary": "官网描述全球采购代理和企业礼赠服务。面向客户的服务介绍没有附具体采购项目。"
+    },
+    {
+      "market": "AE",
+      "name": "NOVIRA",
+      "host": "novirauae.com",
+      "url": "https://novirauae.com/",
+      "status": "reviewed",
+      "summary": "官网销售自组硬质纪念礼盒，未公开具体采购邀请。"
+    },
+    {
+      "market": "AE",
+      "name": "Pure Red Gold",
+      "host": "pureredgold.com",
+      "url": "https://www.pureredgold.com/pages/gifting",
+      "status": "reviewed",
+      "summary": "官网推广食品和藏红花礼盒，页面没有空盒或 EVA 采购公告。"
+    },
+    {
+      "market": "AE",
+      "name": "Quantum Crest Trading",
+      "host": "quantumcresttrading.com",
+      "url": "https://www.quantumcresttrading.com/trading/office-packaging",
+      "status": "reviewed",
+      "summary": "官网披露一般包装进口和转口业务。未看到当前硬礼盒或 EVA 采购，转口身份不能代替需求证据。"
+    },
+    {
+      "market": "AE",
+      "name": "Dubai Electricity and Water Authority",
+      "host": "dewa.gov.ae",
+      "url": "https://www.dewa.gov.ae/api/RfxDownload/Get/2322600003",
+      "status": "closed",
+      "item": "斋月纸质礼品盒",
+      "quantity": "7,500 个",
+      "deadline": "2026-01-21",
+      "summary": "采购方官网曾发布明确纸盒需求，已过原帖截止日，而且主体不属于本项目中小企业范围。"
+    }
+  ],
+  "platform": [
+    {
+      "market": "AE",
+      "reference": "755107",
+      "platform": "TradeWheel",
+      "posted": "2026-11-16",
+      "product": "折叠式磁吸硬礼盒",
+      "specs": "灰板，金箔烫印，丝带，EVA 泡棉内衬。买方要求平装尺寸、纸样和单价。",
+      "quantity": "",
+      "url": "https://www.tradewheel.com/buyers/requirement-of-bulk-supply-for-magnetic-closure-rigid/755107/",
+      "buyer": "平台公开页未显示公司法体",
+      "status": "verify"
+    },
+    {
+      "market": "AE",
+      "reference": "742460",
+      "platform": "TradeWheel",
+      "posted": "2026-11-19",
+      "product": "折叠磁吸盒及天地盖硬礼盒",
+      "specs": "绒面内衬、压纹、平装出口外箱。买方要求提供最小订购量。",
+      "quantity": "",
+      "url": "https://www.tradewheel.com/buyers/prices-for-rigid-foil-stamped-customize-gift-boxes/742460/",
+      "buyer": "平台公开页未显示公司法体",
+      "status": "verify"
+    },
+    {
+      "market": "AU",
+      "reference": "739135",
+      "platform": "TradeWheel",
+      "posted": "2026-11-17",
+      "product": "抽屉式硬礼盒",
+      "specs": "柔触哑面纸、压印标识、模塑纸浆托，并询问定制模具与价格。",
+      "quantity": "2,000 套",
+      "url": "https://www.tradewheel.com/buyers/planning-bulk-order-for-luxury-drawer-gift-boxes/739135/",
+      "buyer": "自述为礼赠品牌，公司法体待核",
+      "status": "verify"
+    },
+    {
+      "market": "AU",
+      "reference": "1020807",
+      "platform": "TradeWheel",
+      "posted": "2026-10-02",
+      "product": "定制印刷礼盒",
+      "specs": "公开目录列出女装企业采购 2,000 个定制礼盒。原详情页本轮未能读取，具体规格需回原帖复核。",
+      "quantity": "2,000 个",
+      "url": "https://www.tradewheel.com/buyers/request-for-quote-2000-customised-gift-boxes-with/1020807/",
+      "buyer": "澳洲女装企业，公开法体待核",
+      "status": "verify",
+      "listing": "https://www.tradewheel.com/buyers/gift-boxes/australia/"
+    },
+    {
+      "market": "AE",
+      "reference": "1008653",
+      "platform": "TradeWheel",
+      "posted": "2026-08-28",
+      "product": "香水礼品盒",
+      "specs": "原帖仅说明品类与数量，盒型、瓶位、内衬未披露。发布日期较早。",
+      "quantity": "150 个",
+      "url": "https://www.tradewheel.com/buyers/perfume-gift-boxes-needed-requesting-prices-for/1008653/",
+      "buyer": "平台公开页未显示公司法体",
+      "status": "verify"
+    }
+  ]
+}

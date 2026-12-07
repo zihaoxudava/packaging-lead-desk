@@ -1,4 +1,5 @@
 import catalog from "./catalog.js";
+import {auditFor,officialOpen,platformToRFQ} from "./purchase.mjs";
 import {cities, sourceLinks, searchBusinesses, indexSourceURL, toLead} from "./discovery.js";
 import {markets, labels, basisLabels, channelLabels, stages, pointOptions, safeURL, scoreLead, phoneInfo,
     normalizeLead, normalizeRFQ, mergeLeads, parseCSV, leadsCSV, extractBusiness} from "./core.mjs";
@@ -10,12 +11,12 @@ const storeKey="packaging-lead-desk-2026-v1";
 const routes={
     home:["▦","总览"],leads:["◎","企业线索"],search:["⌕","搜索库"],rfq:["▤","采购询价"],guide:["◇","实操手册"]
 };
-const defaults={market:"AU",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:""};
+const defaults={market:"AU",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public"};
 const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"已归档"};
 const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
 const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
 const filters={...defaults};
-const discover={market:"all",city:"",role:"all",term:"",result:null,busy:false,limit:12,chosen:new Set(),issue:""};
+const discover={market:"all",city:"",role:"all",term:"",result:null,busy:false,demandOnly:false,limit:12,chosen:new Set(),issue:""};
 let route="home", toastTimer, storageIssue=false;
 const esc=(value)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
 const values=(obj)=>Object.entries(obj);
@@ -136,6 +137,83 @@ function librarySearch(){
         '<div class="actions" style="margin-bottom:13px">'+marketPortals(filters.market).map(([label,url])=>external(url,label)).join("")+'</div>'+
         controls([filterInput("term","搜索词、画像或渠道"),...sets])+'<div id="rows">'+searchRows()+'</div>';
 }
+const evidenceFeed={record:null,loading:false,error:false};
+async function readPurchaseEvidence(){
+    if(evidenceFeed.loading||evidenceFeed.record) return;
+    evidenceFeed.loading=true; evidenceFeed.error=false;
+    if(route==="rfq"||(route==="search"&&discover.demandOnly)) refreshRows();
+    try {
+        const res=await fetch(new URL("./purchase-evidence.json",import.meta.url),{cache:"no-cache"});
+        if(!res.ok) throw Error("证据源暂时不可用");
+        const json=await res.json();
+        if(!Array.isArray(json.official)||!Array.isArray(json.platform)) throw Error("证据格式错误");
+        evidenceFeed.record=json;
+    }catch{evidenceFeed.error=true;}
+    finally{
+        evidenceFeed.loading=false;
+        if(route==="rfq"||(route==="search"&&filters.searchKind==="live")) refreshRows();
+    }
+}
+function openPlatform(){
+    filters.rfqTab="public";
+    filters.rfqMarket=discover.market;
+    filters.rfqText="";
+    if(route!=="rfq") location.hash="rfq";
+    else {render(false);readPurchaseEvidence();}
+}
+function evidenceDescription(record){
+    if(officialOpen(record)) return "官网明确采购";
+    if(record.status==="unavailable") return "官网未读取";
+    if(record.status==="closed") return "明确采购已截止";
+    return "已查公开页，暂无明确采购";
+}
+function demandToolbar(checked){
+    const extra=evidenceFeed.record?'<span class="record-meta">本批次已匹配到官网核查 '+checked+' 家 · '+esc(evidenceFeed.record.checked)+'</span>':"";
+    return '<div class="demand-toolbar"><div class="actions"><button class="button compact '+(discover.demandOnly?"":"secondary")+
+        '" data-action="demand-filter" aria-pressed="'+discover.demandOnly+'">只看官网明确采购</button>'+
+        action("public-rfq","公开平台询价","button secondary compact")+'</div>'+extra+'</div>';
+}
+function demandEmpty(checked){
+    if(evidenceFeed.error) return empty("官网证据库暂时不可用","请重试加载官网核查记录。",action("retry-evidence","重试加载"));
+    if(!evidenceFeed.record) return empty("正在查询官网采购证据","逐条匹配买家自己发布的采购公告。");
+    const message=checked?
+        "这次命中的企业中，有 "+checked+" 家匹配到官网核查记录，未发现仍有效的目标品类采购公告。其他企业仍待核。":
+        "当前结果未匹配到已核的有效官网采购公告。经营品类和网站上的客户下单按钮不会被计为采购需求。";
+    return empty("暂无官网明确采购的客户",message,action("public-rfq","查看公开平台询价"));
+}
+function openAudit(rowId){
+    const row=discover.result?.rows.find(item=>item.id===rowId);
+    const audit=row&&auditFor(row,evidenceFeed.record?.official);
+    if(!audit) return;
+    frame("官网采购核查",'<p><strong>'+esc(audit.name)+'</strong> · '+esc(evidenceDescription(audit))+'</p>'+
+        '<p class="subtitle">'+esc(audit.summary)+'</p><div class="actions" style="margin-top:12px">'+external(audit.url,"查看官网核查页")+'</div>',
+        action("close","关闭","button secondary"));
+}
+function publicRFQRows(){
+    if(evidenceFeed.error) return empty("公开询价暂时读不到","可以重试，或打开平台原始目录。",action("retry-evidence","重试加载"));
+    if(!evidenceFeed.record) return empty("正在读取公开采购询价","仅收录买家写明要采购的产品。");
+    const terms=filters.rfqText.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const results=evidenceFeed.record.platform.filter(item=>
+        (filters.rfqMarket==="all"||item.market===filters.rfqMarket)&&
+        terms.every(term=>match(term,item.product,item.specs,item.reference,item.buyer,item.platform)));
+    if(!results.length) return empty("没有匹配的公开询价","可以调整市场或关键词。");
+    return '<div class="section-head discovery-head"><div><h2>买家公开询价</h2><p class="record-meta">找到 '+results.length+' 条 · 原帖收集或复核 '+esc(evidenceFeed.record.checked)+' · 当前是否仍收报价待核</p></div></div>'+
+        '<div class="search-body">'+results.map(item=>{
+            const recorded=data.rfqs.some(row=>row.source_url===item.url||row.id==="public-rfq-"+item.reference);
+            return '<article class="card"><div class="card-top"><h3>采购'+esc(item.product)+'</h3>'+marketBadge(item.market)+'</div>'+
+                '<dl class="rq-details"><div><dt>数量</dt><dd>'+esc(item.quantity||"原帖未披露")+'</dd></div><div><dt>发布时间</dt><dd>'+esc(item.posted)+'</dd></div>'+
+                '<div><dt>规格</dt><dd>'+esc(item.specs)+'</dd></div><div><dt>采购方</dt><dd>'+esc(item.buyer)+'</dd></div></dl>'+
+                '<div class="actions">'+badge(item.platform+' #'+item.reference)+external(item.listing||item.url,item.listing?"查看平台目录":"查看采购原帖")+
+                (recorded?badge("已保存","good"):action("save-public-rfq","保存到跟进","button secondary compact",item.reference))+'</div></article>';
+        }).join("")+'</div>';
+}
+function savePublicRFQ(ref){
+    const item=evidenceFeed.record?.platform.find(lead=>lead.reference===ref);
+    if(!item) return;
+    const row=normalizeRFQ(platformToRFQ(item));
+    if(!row || data.rfqs.some(existing=>existing.id===row.id||existing.source_url===row.source_url)) return;
+    if(persist({...data,rfqs:[...data.rfqs,row]})) toast("已保存到「我的跟进」");
+}
 const sourceCopy={osm:"OpenStreetMap",overture:"Overture Maps"};
 function discoveryRows(){
     if(discover.busy&&!discover.result) return '<div class="empty"><div class="spinner" aria-hidden="true"></div><h2>正在联网查找企业</h2><p>正在查询选中城市的开放商业目录和地图。</p></div>';
@@ -143,6 +221,11 @@ function discoveryRows(){
     const report=discover.result;
     if(!report) return empty("联网发现候选企业","选择市场或买家类型，点击上方按钮开始。也可以直接搜索两国。");
     const {rows,notices}=report;
+    const official=evidenceFeed.record?.official||[];
+    const matching=rows.map(row=>({row,audit:auditFor(row,official)}));
+    const checkedCount=new Set(matching.filter(({audit})=>audit&&audit.status!=="unavailable").map(({audit})=>audit.host)).size;
+    const filtered=discover.demandOnly?matching.filter(({audit})=>officialOpen(audit)):matching;
+    const tools=demandToolbar(checkedCount);
     const bill=notices.map(note=>{
         const area=cities[note.code]?.find(entry=>entry[0]===note.city)?.[1];
         const text=sourceCopy[note.source]+(note.code?" "+note.code:"")+(area?" · "+area:"")+
@@ -153,22 +236,29 @@ function discoveryRows(){
         '<p class="muted"><a href="'+sourceLinks.osm+'" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="'+sourceLinks.overture+'" target="_blank" rel="noopener noreferrer">© Overture Maps Foundation 及数据提供者</a>'+
         (report.reused?" · 复用最近两分钟的查询":"")+'</p></div>';
     if(!notices.some(n=>n.ok)) return sourceLine+empty("两个数据源暂时不可用","可以换一个重点城市稍后重试。稍后恢复前，指令库仍可用于补查。");
-    if(!rows.length) return sourceLine+(discover.busy?empty("等待地图结果","开放商业目录没有匹配项，地图查询仍在运行。"):
+    if(discover.demandOnly&&!filtered.length) return tools+sourceLine+demandEmpty(checkedCount);
+    if(!rows.length) return tools+sourceLine+(discover.busy?empty("等待地图结果","开放商业目录没有匹配项，地图查询仍在运行。"):
         empty("这次没有命中","放宽公司关键词或买家类型，再次联网搜索。"));
     const selected='<button class="button compact" type="button" id="add-chosen" data-action="add-chosen" '+(!discover.chosen.size?"disabled":"")+'>加入已选（'+discover.chosen.size+'）</button>';
-    const heading='<div class="section-head discovery-head"><div><h2>发现 '+rows.length+' 家候选</h2><p class="record-meta">来源匹配和去重已完成。企业规模、采购需求和触达授权待核。</p></div>'+selected+'</div>';
-    const shown=rows.slice(0,discover.limit).map(row=>{
+    const subtitle=discover.demandOnly?"官网公告确认采购品类。资质、数量和截止日仍应以原帖为准。":
+        "已合并来源和去重。可按官网采购证据筛选。";
+    const heading='<div class="section-head discovery-head"><div><h2>'+ (discover.demandOnly?"符合官网采购条件 ":"发现 ")+filtered.length+' 家候选</h2><p class="record-meta">'+subtitle+'</p></div>'+selected+'</div>';
+    const shown=filtered.slice(0,discover.limit).map(({row,audit})=>{
         const inDesk=data.leads.some(item=>item.id==="discovery-"+row.id||row.ids.some(id=>item.id==="discovery-"+id));
         const location=(cities[row.market]||[]).find(x=>x[0]===row.city);
         const status=row.sources.map(source=>sourceCopy[source]).join(" + ");
         const checked=discover.chosen.has(row.id)?"checked":"";
+        const verified=officialOpen(audit);
+        const proof=verified?'<p class="purchasing-proof"><strong>明确采购 '+esc(audit.item)+'</strong><br>'+esc(audit.quantity||"数量未披露")+' · '+esc(audit.deadline||"截止日期未披露")+'</p>':"";
         return '<article class="card live-result"><div class="card-top"><div><h3>'+esc(row.name)+'</h3><p class="record-meta">'+esc(markets[row.market])+" · "+esc(location?.[1]||row.city)+" · "+esc(labels[row.role])+'</p></div>'+
         (inDesk?badge("已入库","good"):'<label class="candidate-check"><input type="checkbox" data-candidate="'+esc(row.id)+'" '+checked+' aria-label="选择 '+esc(row.name)+'"> 选择</label>')+'</div>'+
-        '<p class="record-meta">'+esc(row.detail)+(row.address?" · "+esc(row.address):"")+'</p><div class="actions">'+badge(status)+external(row.website,"网站")+external(indexSourceURL(row),row.source_url?"来源":"核验地图")+
-        (inDesk?"":action("add-candidate","加入线索","button secondary compact",row.id))+'</div></article>';
+        proof+'<p class="record-meta">'+esc(row.detail)+(row.address?" · "+esc(row.address):"")+'</p><div class="actions">'+badge(status)+(verified?badge("官网明确采购","good"):"")+
+        external(row.website,"网站")+external(indexSourceURL(row),row.source_url?"来源":"核验地图")+
+        (audit?action("audit-row","官网核查","button secondary compact",row.id):"")+
+        (verified?external(audit.url,"查看采购公告"):"")+(inDesk?"":action("add-candidate","加入线索","button secondary compact",row.id))+'</div></article>';
     }).join("");
-    return sourceLine+heading+'<div class="search-body">'+shown+'</div>'+
-        (rows.length>discover.limit?'<div class="load-more">'+action("show-more","再看 12 家","button secondary")+'</div>':"");
+    return tools+sourceLine+heading+'<div class="search-body">'+shown+'</div>'+
+        (filtered.length>discover.limit?'<div class="load-more">'+action("show-more","再看 12 家","button secondary")+'</div>':"");
 }
 function discoveryPage(){
     const current=discover.market;
@@ -193,6 +283,7 @@ async function startDiscovery(){
     discover.busy=true; discover.issue=""; discover.result=null; discover.chosen.clear(); discover.limit=12;
     const params={market:discover.market,city:discover.city,role:discover.role,term:discover.term};
     render(false);
+    void readPurchaseEvidence();
     try{
         discover.result=await searchBusinesses(params,partial=>{
             discover.result=partial;
@@ -220,14 +311,17 @@ function addDiscovery(ids){
     toast("已加入 "+merged.added+" 家，自动跳过重复 "+merged.skipped+" 家。");
 }
 function rfqRows(){
-    const rows=data.rfqs.filter(row=>(filters.rfqMarket==="all"||row.market===filters.rfqMarket)&&match(filters.rfqText,row.title,row.reference,row.requirements,row.notes))
+    if(filters.rfqTab==="public") return publicRFQRows();
+    const rows=data.rfqs.filter(row=>(filters.rfqMarket==="all"||row.market===filters.rfqMarket)&&match(filters.rfqText,row.title,row.product,row.quantity,row.reference,row.requirements,row.notes))
         .sort((a,b)=>(a.status==="closed")-(b.status==="closed")||(a.next_date||"9999").localeCompare(b.next_date||"9999"));
     if(!rows.length) return empty(data.rfqs.length?"没有匹配的询价":"暂无询价",data.rfqs.length?"换一个市场或搜索词。":"发现 RFQ 后，保存原帖、需求和当前核验状态。",action("new-rfq","新增询价"));
     return '<p class="result-count">显示 '+rows.length+' 条询价</p><div class="list">'+rows.map(row=>
         '<article class="card"><div class="card-top"><button class="company-btn" data-action="edit-rfq" data-key="'+esc(row.id)+'">'+esc(row.title)+'</button><div class="actions">'+marketBadge(row.market)+' '+badge(rfqStates[row.status],row.status==="open"?"good":row.status==="verify"?"warn":"")+'</div></div>'+
+        (row.product?'<p class="record-meta">采购 '+esc(row.product)+' · 数量 '+esc(row.quantity||"未披露")+'</p>':"")+
         '<p class="record-meta">'+esc(row.requirements||"待补充规格")+'</p>'+(row.next_date?'<p class="record-meta">跟进日期 '+esc(row.next_date)+'</p>':"")+'<div class="actions">'+action("edit-rfq","查看与编辑","button secondary compact",row.id)+external(row.source_url,"原帖")+'</div></article>').join("")+'</div>';
 }
-function rfq(){return header("采购询价","把平台原帖、规格、数量和跟进状态保存在一起。",action("new-rfq","＋ 新增询价"))+
+function rfq(){return header("采购询价","查看买家明确要采购的东西，保存需要跟进的原帖。",action("new-rfq","＋ 新增询价"))+
+    tabs("rfqTab",[["public","买家公开询价"],["mine","我的跟进"]])+
     '<div class="actions" style="margin-bottom:14px">'+external("https://www.tradewheel.com/buyers/gift-boxes/australia/","澳洲报价入口")+external("https://www.tradewheel.com/buyers/gift-boxes/uae/","阿联酋报价入口")+external("https://www.abraa.com/rfqs","Abraa RFQ")+'</div>'+
     controls([filterInput("rfqText","搜索询价、项目号或内容"),filterSelect("rfqMarket",[["all","所有市场"],...values(markets)],"市场")])+'<div id="rows">'+rfqRows()+'</div>';}
 function guide(){return header("实操手册","词库、目录、规模核验、触达规则、话术和执行步骤。")+
@@ -245,6 +339,7 @@ function routing(){
     const hash=location.hash.slice(1);
     route=Object.hasOwn(routes,hash)?hash:"home";
     render();
+    if(route==="rfq") void readPurchaseEvidence();
 }
 window.addEventListener("hashchange",routing);
 const info=(text)=>'<p class="note">'+esc(text)+'</p>';
@@ -314,7 +409,8 @@ function rfqForm(seed={}){
     const row={market:filters.rfqMarket==="all"?filters.market:filters.rfqMarket,status:"verify",...seed};
     const input=(title,name,opts={})=>fieldSource(title,name,row,opts);
     const body='<form id="rfq-form" data-id="'+esc(row.id||"")+'"><p class="form-errors" role="alert" id="form-error"></p>'+
-        group(input("询价主题","title",{required:true,wide:true})+input("市场","market",optsOf(markets))+input("平台编号","reference")+
+        group(input("询价主题","title",{required:true,wide:true})+input("采购品","product")+input("采购数量","quantity",{placeholder:"例如 2,000 套；未知可空着"})+
+        input("市场","market",optsOf(markets))+input("平台编号","reference")+
         input("原帖链接","source_url",{wide:true,kind:"url",placeholder:"https://…"})+
         input("当前状态","status",optsOf(rfqStates))+input("跟进日期","next_date",{kind:"date"})+
         input("产品、数量、交付要求","requirements",{wide:true,kind:"textarea"})+input("买方核验或跟进备注","notes",{wide:true,kind:"textarea"}))+'</form>';
@@ -396,7 +492,15 @@ document.addEventListener("click",event=>{
     }
     if(name==="backup") backup();
     else if(name==="close") panel.close();
-    else if(name==="tab"){filters[elem.dataset.filterName]=key;render(false);}
+    else if(name==="tab"){
+        filters[elem.dataset.filterName]=key;render(false);
+        if(route==="rfq"&&key==="public") void readPurchaseEvidence();
+    }
+    else if(name==="demand-filter"){discover.demandOnly=!discover.demandOnly;discover.chosen.clear();refreshRows();if(discover.demandOnly) void readPurchaseEvidence();}
+    else if(name==="public-rfq") openPlatform();
+    else if(name==="audit-row") openAudit(key);
+    else if(name==="retry-evidence") void readPurchaseEvidence();
+    else if(name==="save-public-rfq") savePublicRFQ(key);
     else if(name==="add-candidate") addDiscovery([key]);
     else if(name==="add-chosen") addDiscovery([...discover.chosen]);
     else if(name==="show-more"){discover.limit+=12;refreshRows();}
@@ -472,6 +576,7 @@ document.addEventListener("submit",event=>{
         $("#form-error").textContent="这个原帖已记录。请编辑已有询价。";return;
     }
     if(!persist({...data,[bucket]:[...others,row]})) return;
+    if(!isLead) filters.rfqTab="mine";
     panel.close(); render(false); toast(isLead?"线索已保存":"询价已保存");
 });
 window.addEventListener("storage",event=>{

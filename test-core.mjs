@@ -95,3 +95,28 @@ test("online sources consolidate and classify unverified trade candidates",()=>{
     const duplicate={...dir[0],source:"osm",name:"Packaging Trading"};
     assert.equal(consolidate([...dir,duplicate],"all","")[0].sources.length,2);
 });
+
+import {auditFor,officialOpen,platformToRFQ} from "./assets/purchase.mjs";
+test("only a current request on the buyer's official domain enters the official filter",()=>{
+    const open={
+        market:"AU",name:"Sample Retail Pty Ltd",host:"example.com",url:"https://www.example.com/procurement/gift-boxes",
+        status:"open",ownership:"buyer",item:"EVA insert",summary:"Suppliers invited to quote",deadline:"2026-12-30"
+    };
+    assert.equal(auditFor({name:"sample retail",market:"AU",website:"https://example.com"},[open]),open);
+    assert.equal(auditFor({name:"sample retail",market:"AE",website:"https://example.com"},[open]),null);
+    assert.equal(officialOpen(open,"2026-12-07"),true);
+    assert.equal(officialOpen(open,"2027-01-01"),false);
+    assert.equal(officialOpen({...open,status:"reviewed"},"2026-12-07"),false);
+    assert.equal(officialOpen({...open,url:"https://marketplace.example/rfq"},"2026-12-07"),false);
+    assert.equal(officialOpen({...open,item:""},"2026-12-07"),false);
+});
+test("public marketplace RFQ is saved with structured product and unverified availability",()=>{
+    const record={reference:"123",market:"AE",platform:"TradeWheel",posted:"2026-12-01",product:"硬礼盒",quantity:"2,000 套",
+        url:"https://marketplace.example/rfq/123",specs:"EVA insert",buyer:"身份待核"};
+    const local=normalizeRFQ(platformToRFQ(record));
+    assert.equal(local.product,"硬礼盒");
+    assert.equal(local.quantity,"2,000 套");
+    assert.equal(local.status,"verify");
+    assert.equal(local.posted,"2026-12-01");
+    assert.equal(normalizeRFQ({market:"AE",title:"Legacy record",requirements:"giftbox"}).requirements,"giftbox");
+});

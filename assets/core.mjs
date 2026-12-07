@@ -145,7 +145,7 @@ export function normalizeLead(raw) {
 }
 export function normalizeRFQ(raw) {
     if(!raw||typeof raw!=="object") return null;
-    const row=Object.fromEntries(["id","market","title","reference","source_url","requirements","status","next_date","notes"].map(key=>[key,text(raw[key])]));
+    const row=Object.fromEntries(["id","market","title","product","quantity","reference","source_url","requirements","status","next_date","posted","notes"].map(key=>[key,text(raw[key])]));
     row.market=row.market.toUpperCase();
     if(!Object.hasOwn(markets,row.market)||!row.title) return null;
     row.title=row.title.slice(0,220);
