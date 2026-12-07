@@ -1,7 +1,36 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
 import {normalizeLead,scoreLead,phoneInfo,cleanEmail,extractBusiness,safeURL,normalizeRFQ,mergeLeads,parseCSV,leadsCSV} from "./assets/core.mjs";
 import catalog from "./assets/catalog.js";
+import {cities, inMarket, scopeChoices} from "./assets/geography.mjs";
+import {globalSearchTemplates} from "./assets/world-templates.mjs";
+import worldIndex from "./assets/world-index.mjs";
+
+test("global search supports local leads, custom gift box queries and the correct regional scope",()=>{
+    assert.ok(scopeChoices().length>=247);
+    assert.equal(inMarket("region:EU","DE"),true);
+    assert.equal(inMarket("region:EU","BR"),false);
+    assert.ok(cities.GB.some(([name])=>name==="London"));
+    assert.equal(normalizeLead({market:"GB",company_name:"Sample Buyer"}).market,"GB");
+    assert.equal(phoneInfo("+442079460018","GB").e164,"+442079460018");
+    const queries=globalSearchTemplates("DE",["alibaba","made-in-china"]);
+    assert.equal(queries.length,12);
+    for(const query of queries) assert.match(query[4],/Germany/);
+    assert.match(queries[0][4],/-alibaba -made-in-china/);
+    assert.match(queries[1][4],/NOT alibaba NOT made-in-china/);
+    assert.equal(worldIndex.some(shard=>shard.markets.includes("CN")),false);
+});
+
+test("public RFQs preserve source and distinguish acceptable EVA from required EVA",async()=>{
+    const dataset=JSON.parse(await readFile(new URL("./assets/purchase-evidence.json",import.meta.url),"utf8"));
+    assert.equal(new Set(dataset.platform.map(rfq=>rfq.reference)).size,dataset.platform.length);
+    assert.ok(new Set(dataset.platform.map(rfq=>rfq.market)).size>=15);
+    const sweden=dataset.platform.find(rfq=>rfq.reference==="1327274");
+    assert.equal(sweden.insert,"eva_option");
+    assert.equal(normalizeRFQ(platformToRFQ(sweden)).source_url,sweden.url);
+    assert.equal(dataset.platform.find(rfq=>rfq.reference==="755107").insert,"eva");
+});
 const qualified={
     market:"AU",company_name:"Example Fragrance",website:"https://example.com/",
     buyer_type:"niche_brand",registration_status:"active",legal_id:"ABN DEMO1",registration_evidence:"official page",
@@ -69,7 +98,7 @@ import {overpassQuery,osmCandidates,directoryCandidates,consolidate,toLead} from
 
 test("discovery restricts querying to predefined markets and areas",()=>{
     const q=overpassQuery("AU","Sydney","all");
-    assert.match(q,/-34\.01,150\.94,-33\.7,151\.32/);
+    assert.match(q,/-33\.8980,151\.0740,-33\.8120,151\.1860/);
     assert.doesNotMatch(q,/55\.56/);
     assert.throws(()=>overpassQuery("raw-query","","all"));
     const raw={elements:[
@@ -86,6 +115,8 @@ test("online sources consolidate and classify unverified trade candidates",()=>{
     const dir=directoryCandidates({results:[
         {id:"one",market:"AU",city:"Sydney",name:"Example Gifting Pty Ltd",role:"corporate_gifts",category:"gift_shop",website:"example.com"},
         {id:"two",market:"AE",city:"Dubai",name:"Packaging Trading LLC",role:"packaging_importer",category:"packaging",website:""},
+        {id:"peer",market:"AE",city:"Dubai",name:"Dubai Packaging Manufacturer",category:"packaging",website:""},
+        {id:"head",market:"AE",city:"Dubai",name:"Huhtamaki",category:"packaging",website:""},
         {id:"tour",market:"AE",city:"Dubai",name:"Dubai Tour Packages",role:"packaging_importer",category:"tour_operator",website:""}
     ]},"AE","");
     assert.equal(dir.length,1);

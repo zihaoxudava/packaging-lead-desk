@@ -15,7 +15,7 @@ MARKETS = {
     "sa": {"BR":["São Paulo"],"AR":["Buenos Aires"],"CL":["Santiago"],"CO":["Bogotá"],"PE":["Lima"],"EC":["Guayaquil"],"UY":[]},
     "eu-west": {"GB":["London","Manchester"],"DE":["Berlin","Hamburg"],"FR":["Paris","Lyon"],"NL":["Amsterdam"],"BE":["Brussels"],"IE":["Dublin"],"CH":["Zürich"],"AT":["Vienna"]},
     "eu-east": {"ES":["Madrid"],"PT":["Lisbon"],"IT":["Milan"],"PL":["Warsaw"],"CZ":[],"SE":[],"DK":[],"NO":[],"FI":[],"GR":[],"RO":[],"HU":[],"RU":["Moscow"]},
-    "as-east": {"JP":["Tokyo"],"KR":["Seoul"],"TW":["Taipei"],"HK":[],"CN":["Shanghai"],"SG":[],"MY":["Kuala Lumpur"],"TH":["Bangkok"],"VN":["Ho Chi Minh City"],"PH":["Manila"],"ID":["Jakarta"]},
+    "as-east": {"JP":["Tokyo"],"KR":["Seoul"],"TW":["Taipei"],"HK":[],"SG":[],"MY":["Kuala Lumpur"],"TH":["Bangkok"],"VN":["Ho Chi Minh City"],"PH":["Manila"],"ID":["Jakarta"]},
     "as-south": {"IN":["New Delhi","Mumbai"],"BD":["Dhaka"],"PK":["Karachi"],"LK":["Colombo"],"KZ":["Almaty"],"UZ":["Tashkent"],"NP":["Kathmandu"]},
     "as-west": {"SA":["Riyadh"],"QA":["Doha"],"KW":["Kuwait City"],"OM":["Muscat"],"BH":["Manama"],"TR":["Istanbul"],"IL":["Tel Aviv"],"JO":["Amman"],"GE":["Tbilisi"]},
     "af-north": {"EG":["Cairo"],"MA":["Casablanca"],"TN":[],"DZ":[],"SN":[],"GH":["Accra"],"NG":["Lagos"]},

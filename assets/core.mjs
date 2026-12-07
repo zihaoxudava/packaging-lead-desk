@@ -1,10 +1,11 @@
-export const markets = { AU: "澳大利亚", AE: "阿联酋" };
+import {markets} from "./geography.mjs";
+export {markets};
 export const labels = {
     corporate_gifts:"企业礼品公司",promo_distributor:"促销品经销商",niche_brand:"小众消费品牌",
     retail:"零售商家",packaging_importer:"包装进口商",re_exporter:"转口贸易商"
 };
 export const pointOptions = {
-    fit:[[0,"无匹配"],[8,"场景相邻"],[15,"确认有硬礼盒"],[20,"硬盒和 EVA／定形内衬"]],
+    fit:[[0,"无匹配"],[8,"场景相邻"],[15,"确认经营或采购定制礼盒"],[20,"明确盒型和定制规格；EVA 可选"]],
     demand:[[0,"未知"],[8,"有应用场景"],[18,"近 180 天有相关项目"],[25,"有效询价或确认量期"]],
     contact:[[0,"无"],[3,"有主页或总机"],[7,"官网和公开入口"],[10,"官网、相关岗位和入口"]],
     activity:[[0,"较早或未知"],[3,"181–365 天"],[6,"91–180 天"],[10,"90 天以内"]],
@@ -35,9 +36,10 @@ export function scoreLead(row) {
     const employees=Number.isInteger(employeeVal)?employeeVal:null;
     const revenue=num(row.annual_revenue_aud_upper);
     const au=row.market==="AU";
+    const localSize=row.local_size_status||row.uae_size_status;
     const registered=row.registration_status==="active" && has(row,"legal_id") && has(row,"registration_evidence");
     const independent=row.ownership==="independent" && has(row,"ownership_evidence");
-    const small=((employees!==null && employees<20) || (!au && row.uae_size_status==="micro_small")) && has(row,"employees_evidence");
+    const small=((employees!==null && employees<20) || (!au && localSize==="micro_small")) && has(row,"employees_evidence");
     const marketCondition=au?(revenue!==null && revenue<10000000 && has(row,"revenue_evidence")):has(row,"trade_scope_evidence");
     const buyer=row.role_status==="buyer" && Object.hasOwn(labels,row.buyer_type);
     const sizeSignal=row.size_signal==="yes";
@@ -45,7 +47,7 @@ export function scoreLead(row) {
     const reasons=[];
     if(au && employees!==null && employees>=20) reasons.push("澳洲员工已确认至少 20 人");
     if(au && revenue!==null && revenue>=10000000) reasons.push("澳洲年营业额已确认至少 1,000 万澳元");
-    if(!au && row.uae_size_status==="large") reasons.push("已确认不符合 UAE 小微目标");
+    if(!au && localSize==="large") reasons.push("已确认不符合该市场小微目标");
     if(row.registration_status==="inactive") reasons.push("登记注销或已停业");
     if(["group","china_supplier"].includes(row.ownership)) reasons.push("集团或中国供应商");
     if(row.role_status==="irrelevant") reasons.push("已核无关或买家不实");
@@ -81,6 +83,12 @@ export function phoneInfo(raw, market) {
     if(!/^\+?[\d .()\u2011\u2013-]{6,30}$/.test(trimmed)) return {e164:"",kind:"",message:"请核对号码格式"};
     let digits=trimmed.replace(/\D/g,"");
     const international=trimmed.startsWith("+")||digits.startsWith("00");
+    if(!["AU","AE"].includes(market)){
+        if(!international) return {e164:"",kind:"",message:"请加国家或地区国际区号"};
+        const full=trimmed.startsWith("+")?digits:digits.slice(2);
+        return /^[1-9]\d{6,14}$/.test(full)?{e164:"+"+full,kind:"国际号码",message:"国际格式通过；归属和可达待核"}:
+            {e164:"",kind:"",message:"请核对国际号码格式"};
+    }
     const code=market==="AE"?"971":"61";
     if(!trimmed.startsWith("+")&&digits.startsWith("00")) digits=digits.slice(2);
     if(international&&!digits.startsWith(code)) return {e164:"",kind:"",message:"号码国家码与市场不同"};
@@ -111,13 +119,13 @@ export function extractBusiness(raw) {
 const inputFields = [
     "id","market","company_name","website","buyer_type","city","email","phone","source_url","next_step","notes","stage","next_date",
     "legal_id","registration_status","registration_evidence","ownership","ownership_evidence","role_status",
-    "employees_upper","employees_evidence","annual_revenue_aud_upper","revenue_evidence","uae_size_status","trade_scope_evidence","size_signal",
+    "employees_upper","employees_evidence","annual_revenue_aud_upper","revenue_evidence","local_size_status","trade_scope_evidence","size_signal",
     "fit","demand","contact","activity","buyer_role","contact_basis","contact_channel","permission_evidence","scope_match"
 ];
 export function normalizeLead(raw) {
     if(!raw || typeof raw!=="object") return null;
     const alias={...raw,company_name:raw.company_name??raw.company,phone:raw.phone??raw.mobiles_e164??raw.phones_e164,
-        email:raw.email??raw.emails,source_url:raw.source_url??raw.source};
+        email:raw.email??raw.emails,source_url:raw.source_url??raw.source,local_size_status:raw.local_size_status??raw.uae_size_status};
     const row=Object.fromEntries(inputFields.map(key=>[key,text(alias[key])]));
     row.market=row.market.toUpperCase();
     if(!Object.hasOwn(markets,row.market)||!row.company_name) return null;
@@ -131,7 +139,7 @@ export function normalizeLead(raw) {
     row.registration_status=inSet(row.registration_status,["active","inactive","unknown"],"unknown");
     row.ownership=inSet(row.ownership,["independent","group","china_supplier","unknown"],"unknown");
     row.role_status=inSet(row.role_status,["buyer","peer","irrelevant","unknown"],"unknown");
-    row.uae_size_status=inSet(row.uae_size_status,["micro_small","large","unknown"],"unknown");
+    row.local_size_status=inSet(row.local_size_status,["micro_small","large","unknown"],"unknown");
     row.contact_basis=inSet(row.contact_basis,Object.keys(basisLabels),"unknown");
     row.contact_channel=inSet(row.contact_channel,Object.keys(channelLabels));
     row.size_signal=inSet(row.size_signal,["yes","no"],"no");

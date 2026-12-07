@@ -1,34 +1,29 @@
 # 包装获客台 | Packaging Lead Desk
 
-面向澳大利亚与阿联酋的定制硬礼盒、EVA 内衬获客工作台。
+面向全球市场的定制礼品盒获客工作台。主推磁吸盒、天地盖、抽屉盒、香水和首饰礼盒。EVA 可选配。
 
-**在线使用** · [GitHub Pages](https://zihaoxudava.github.io/packaging-lead-desk/)
-
-- 一键联网发现企业。查询 Overture Maps 开放商业目录和 OpenStreetMap 地图，再筛选入库。
-- 174 条 Google / Bing 指令和 110 条定位词，支持市场、渠道与买家类型筛选。
-- 「只看官网明确采购」从企业搜索结果里筛出官网已确认且有效的采购公告。官网上的商品、卖方报价入口、第三方询价与已截止公告不会计入。公开平台 RFQ 可另行查看和保存。
-- 企业线索、询价、跟进日期，以及合格判定、优先开发、触达依据三张分卡。
-- 本地文本提取、常见号码格式核验、JSON 备份、CSV 导入导出和保守去重。
-- 双语开发话术、行业目录、企业核验、转口和渠道规则见页面中的实操手册。
+- [全球联网搜索](https://zihaoxudava.github.io/packaging-lead-desk/#search)。按大洲、国家或城市搜索公开商业数据，按买家类型筛选，把候选加入线索。
+- [采购询价](https://zihaoxudava.github.io/packaging-lead-desk/#rfq)。逐条查看采购品、数量、规格、发布时间。内衬可筛要求 EVA、接受 EVA、泡棉材质待核或其他内衬。
+- 企业搜索里的「只看官网明确采购」从结果中筛出已核实且仍有效的买方官网公告。核验范围以证据记录为准。更多采购线索可从「公开平台询价」查看。
+- 澳大利亚和阿联酋有专门的渠道、市场指令和核验流程。其他市场也有按六类买家组织的 Google、Bing 和平台定位词。
+- 本地台账提供合格判定、优先开发和触达依据评分，以及文本提取、号码格式检查、去重、CSV 导入导出、JSON 备份。
 
 ## 数据保存
 
-这个站点使用浏览器本地存储。操作数据不上传到本项目，没有账户或云同步。使用另一台设备时可导出并导入 JSON。浏览器清理存储前请备份。一键搜索获取公开商业和地图数据。搜索分类表示发现线索，不能证明小微资格、进口角色、现时采购或同意联系。搜寻、核验、询价的外部链接按对应平台规则使用。
-
-导入的 CSV 至少需要 market（AU 或 AE）和 company_name 两列。可用界面导出完整表头。原始数据以自己的备份为准。公开联系方式不等于触达授权。评分是按录入证据计算，不能自动验证登记、营收、采购意图、号码存在或授权。
-
-## 开发
-
-纯静态页面（HTML、CSS、原生 JavaScript），无运行时依赖。从仓库目录运行 python -m http.server 8000 后在浏览器打开 http://localhost:8000。node --test test-core.mjs 运行评分、校验与导入测试，需 Node.js 20 以上。
-
-访问手机浏览器的菜单可尝试添加到主屏幕，具体由浏览器支持情况决定。首次访问和外部检索需联网。
+台账保存在当前浏览器内。换设备可导出并导入 JSON。清理浏览器存储前请备份。CSV 至少需填写 `market`（两位代码，例如 AU、AE、GB）和 `company_name`。可从界面导出完整字段。全球开放目录和地图提供企业候选，企业规模、注册状态、采购意图和联系授权需独立核实。
 
 ## 搜索数据来源
 
-- 地图查询结果 © OpenStreetMap contributors，ODbL。https://www.openstreetmap.org/copyright 。查询由 Overpass dresel.systems 提供，地图数据通常按日更新。全部城市查询会按两国各一个城市做地图补充，其余重点城市由开放商业目录覆盖。
-- 开放商业目录来自 Overture Maps 的 Places 数据与其数据贡献方，按相应发布许可。https://docs.overturemaps.org/attribution/ 。当前索引为 2026-11-18.0，原始数据按月发布。
-- 仓库的 Build Overture business index 工作流可以重新生成澳洲及阿联酋索引文件。
+- 全球和大洲模式加载已发布的公开商业中心索引。选择具体国家或城市，系统还会查询对应地区的地图。目录和地图覆盖因城市而异。在线索发现里排除中国大陆市场和常见供应商平台、已知头部连锁，其他企业仍需核规模和归属。
+- Overture Maps Foundation 的 Places 数据取自 2026-11-18.0 发布版。[数据来源及许可](https://docs.overturemaps.org/attribution/)。
+- 地图结果版权归 OpenStreetMap 贡献者，遵循 ODbL，查询经 Overpass 服务。地图更新时间显示在搜索结果中。[OpenStreetMap 版权](https://www.openstreetmap.org/copyright) · [Overpass 区域实例](https://ovp.dresel.systems/)。
+- 国家及城市选项基于 GeoNames 和开源国家列表。[GeoNames 数据](https://www.geonames.org/export/) · [World Countries](https://github.com/mledoze/countries)。
+- 工作流 `Build global Overture indexes` 构建区域数据。澳洲和阿联酋的索引也可通过各自的原工作流重建。
 
 ## 采购证据
 
-公开证据在 assets/purchase-evidence.json。官网核查只覆盖记录列出的页面及日期。添加确认的买家需求时，记录官网域名、原页、明确采购品、需求摘要、开放状态及已披露的截止日期。只有官方自发的有效采购标记会进入企业筛选。平台询价的采购主体和有效性分别核验。
+公开证据位于 `assets/purchase-evidence.json`。官网证据记录核验日期、买家官网及原页、明确采购品、需求摘要、开放状态和已披露的截止日。平台询价保留原帖与发布时间。买方身份、企业规模和目前是否还收报价需复核。
+
+## 本地开发
+
+静态 HTML、CSS 和 JavaScript。运行 `python -m http.server 8000` 并访问 `http://localhost:8000`。`node --test test-core.mjs` 运行数据和规则测试。移动浏览器可打开同一链接，支持添加到主屏幕的浏览器也可使用该选项。

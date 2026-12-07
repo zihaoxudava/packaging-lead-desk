@@ -1,4 +1,6 @@
 import catalog from "./catalog.js";
+import {countryChoices,scopeChoices,inMarket,marketEnglish,scopeName} from "./geography.mjs";
+import {globalSearchTemplates,globalNative} from "./world-templates.mjs";
 import {auditFor,officialOpen,platformToRFQ} from "./purchase.mjs";
 import {cities, sourceLinks, searchBusinesses, indexSourceURL, toLead} from "./discovery.js";
 import {markets, labels, basisLabels, channelLabels, stages, pointOptions, safeURL, scoreLead, phoneInfo,
@@ -11,7 +13,7 @@ const storeKey="packaging-lead-desk-2026-v1";
 const routes={
     home:["▦","总览"],leads:["◎","企业线索"],search:["⌕","搜索库"],rfq:["▤","采购询价"],guide:["◇","实操手册"]
 };
-const defaults={market:"AU",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public"};
+const defaults={market:"US",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public",rfqInsert:"all",rfqAge:"all"};
 const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"已归档"};
 const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
 const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
@@ -70,18 +72,20 @@ function home() {
     const all=data.leads.map(lead=>[lead,scoreLead(lead)]);
     const ready=all.filter(([,score])=>score.gate==="VERIFIED"&&score.segment==="优质买家"&&score.outreach===100);
     const due=all.filter(([lead])=>lead.next_date&&lead.stage!=="closed").sort((a,b)=>a[0].next_date.localeCompare(b[0].next_date)).slice(0,4);
-    return '<section class="hero"><div class="hero-text"><h1>包装获客工作台</h1><p>一键联网查找澳洲和阿联酋的礼品、包装和香氛企业，筛选后加入获客台账。</p><div class="actions"><a class="button inverse" data-action="search-now" href="#search">一键联网搜索</a>'+action("new-lead","＋ 新增线索","button outline-white")+'</div></div><div class="hero-map" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span><strong class="node">AU · 澳洲</strong><strong class="node">AE · 阿联酋</strong></div></section>'+
+    return '<section class="hero"><div class="hero-text"><h1>包装获客工作台</h1><p>在全球找定制礼品盒买家。选国家、城市或大洲联网搜索，按需求筛选后加入台账。</p><div class="actions"><a class="button inverse" data-action="search-now" href="#search">一键联网搜索</a>'+action("new-lead","＋ 新增线索","button outline-white")+'</div></div><div class="hero-map" aria-hidden="true"><span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span><strong class="node">EU · 欧洲</strong><strong class="node">AS · 亚洲</strong></div></section>'+
         '<div class="metrics">'+stat("企业线索",all.length,"leads")+stat("已核合格",all.filter(([,s])=>s.gate==="VERIFIED").length,"leads")+stat("可优先触达",ready.length,"leads")+stat("跟踪询价",data.rfqs.filter(r=>r.status!=="closed").length,"rfq")+'</div>'+
-        '<div class="home-grid"><section class="section"><div class="section-head"><h2>两个主做市场</h2><a class="text-button" href="#search">查看搜索库</a></div><div class="market-grid">'+
-        [['AU','澳大利亚','企业礼品、促销经销和独立香氛品牌。用 ABN 核登记。'],['AE','阿联酋','企业礼品、香氛包装及转口贸易商。核牌照与目的地。']].map(([code,name,desc])=>
-            '<a class="market-card" href="#search" data-action="market-search" data-key="'+code+'"><span class="code-label '+(code==="AE"?"ae":"")+'">'+code+'</span><h3>'+name+'</h3><p>'+desc+'</p></a>').join("")+
+        '<div class="home-grid"><section class="section"><div class="section-head"><h2>按市场开始</h2><a class="text-button" href="#search">查看搜索库</a></div><div class="market-grid">'+
+        [['all','全球','浏览多国商业目录中的定制礼品盒线索。'],['US','美国','查定制礼盒、促销品及消费品牌的包装渠道。'],
+         ['GB','英国','查企业礼赠、香氛与小型零售品牌。'],['DE','德国','查礼盒包装和定制印刷渠道。'],
+         ['AU','澳大利亚','查企业礼品和独立香氛品牌。'],['AE','阿联酋','查礼赠、香氛包装及转口渠道。']].map(([code,name,desc])=>
+            '<a class="market-card" href="#search" data-action="market-search" data-key="'+code+'"><span class="code-label '+(code==="AE"?"ae":"")+'">'+(code==="all"?"全球":code)+'</span><h3>'+name+'</h3><p>'+desc+'</p></a>').join("")+
         '</div></section><section class="section"><div class="section-head"><h2>待跟进</h2><a class="text-button" href="#leads">管理线索</a></div>'+
         (due.length?'<div class="list">'+due.map(([lead,s])=>'<div class="card"><button class="company-btn" data-action="edit-lead" data-key="'+esc(lead.id)+'">'+esc(lead.company_name)+'</button><div class="record-meta">'+esc(lead.next_date)+' · '+esc(lead.next_step||s.outreachStatus)+'</div></div>').join("")+'</div>':
             '<div class="home-empty"><p>暂无已设置日期的线索。可新增企业，或导入现有台账。</p>'+action("backup","打开导入","text-button")+'</div>')+'</section></div>';
 }
 function leadRows(){
     const rows=data.leads.map(lead=>[lead,scoreLead(lead)]).filter(([lead,score])=>
-        (filters.leadMarket==="all"||lead.market===filters.leadMarket)&&
+        inMarket(filters.leadMarket,lead.market)&&
         (filters.leadStage==="all"||lead.stage===filters.leadStage||score.gate===filters.leadStage)&&
         match(filters.leadText,lead.company_name,lead.city,lead.email,lead.notes,labels[lead.buyer_type]));
     rows.sort((a,b)=>b[1].priority-a[1].priority||b[1].qualification-a[1].qualification||a[0].company_name.localeCompare(b[0].company_name,"zh"));
@@ -94,8 +98,13 @@ function leadRows(){
     }).join("")+'</div>';
 }
 function leads(){return header("企业线索","三张评分分别判断合格、开发优先级和触达依据。",action("new-lead","＋ 新增")+
-    action("extract","文本提取","button secondary"))+controls([filterInput("leadText","搜索公司、城市或备注"),filterSelect("leadMarket",[["all","所有市场"],...values(markets)],"市场"),filterSelect("leadStage",[["all","所有状态"],...values(stages),...values(gateLabels)],"状态")])+'<div id="rows">'+leadRows()+'</div>';}
+    action("extract","文本提取","button secondary"))+controls([filterInput("leadText","搜索公司、城市或备注"),filterSelect("leadMarket",scopeChoices(),"市场"),filterSelect("leadStage",[["all","所有状态"],...values(stages),...values(gateLabels)],"状态")])+'<div id="rows">'+leadRows()+'</div>';}
 function marketPortals(market){
+    if(market!=="AU"&&market!=="AE"){
+        const location=marketEnglish(market);
+        return [["地图补查","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("gift box suppliers "+location)],
+            ["公开询价","https://www.tradewheel.com/buyers/gift-boxes/"],["LinkedIn","https://www.linkedin.com/search/results/companies/"]];
+    }
     return market==="AU"?
         [["ABN Lookup","https://abr.business.gov.au/"],["Yellow Pages","https://www.yellowpages.com.au/"],["APPA","https://appa.com.au/"],["Google Maps","https://www.google.com/maps/search/corporate+gifts+Sydney/"]]:
         [["Dubai 牌照","https://app.invest.dubai.ae/search-license"],["UAE Yellow Pages","https://www.yellowpages.ae/"],["DMCC 名录","https://dmcc.ae/business-directory"],["TradeWheel","https://www.tradewheel.com/buyers/gift-boxes/uae/"]];
@@ -114,12 +123,17 @@ const nativeLinks={
 function searchRows(){
     let rows=[];
     if(filters.searchKind==="native"){
-        rows=catalog.native.filter(row=>row[0]===filters.market).map(([,channel,term,target],i)=>({
+        const native=filters.market==="AU"||filters.market==="AE"?catalog.native.filter(row=>row[0]===filters.market):
+            globalNative(filters.market).map(row=>[filters.market,...row]);
+        rows=native.map(([,channel,term,target],i)=>({
             id:"native-"+filters.market+"-"+i,engine:"",role:channel,target,query:term,
             url:channel==="Google Maps"?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(term):nativeLinks[channel]
         }));
     } else {
-        const source=filters.searchKind==="main"?catalog.searches[filters.market]:catalog.platform.filter(row=>row[0]===filters.market).map(row=>row.slice(1));
+        const region=filters.market;
+        const base=catalog.searches[region]||globalSearchTemplates(region,catalog.negatives);
+        const platform=catalog.platform.filter(row=>row[0]===region).map(row=>row.slice(1));
+        const source=filters.searchKind==="main"||!platform.length?base:platform;
         rows=source.map(([id,engine,role,target,query,url])=>({id,engine,role,target,query,url}));
     }
     rows=rows.filter(row=>(filters.searchKind==="native"||filters.engine==="all"||row.engine===filters.engine)&&
@@ -131,7 +145,7 @@ function searchRows(){
 function librarySearch(){
     const sets=filters.searchKind==="main"?[filterSelect("engine",[["all","全部引擎"],["Google","Google"],["Bing","Bing"]],"引擎"),filterSelect("buyer",[["all","全部买家"],...Object.values(labels).map(x=>[x,x])],"买家类型")]:
         filters.searchKind==="cross"?[filterSelect("engine",[["all","全部引擎"],["Google","Google"],["Bing","Bing"]],"引擎")]:[];
-    return tabs("market",values(markets))+
+    return controls([filterSelect("market",[["all","全球通用"],...countryChoices()],"指令市场")])+
         (filters.searchKind!=="main"?info("这些定位词或指令用于打开对应平台做人工补查。"):"")+
 
         '<div class="actions" style="margin-bottom:13px">'+marketPortals(filters.market).map(([label,url])=>external(url,label)).join("")+'</div>'+
@@ -157,7 +171,7 @@ async function readPurchaseEvidence(){
 function openPlatform(){
     filters.rfqTab="public";
     filters.rfqMarket=discover.market;
-    filters.rfqText="";
+    filters.rfqText="";filters.rfqInsert="all";filters.rfqAge="all";
     if(route!=="rfq") location.hash="rfq";
     else {render(false);readPurchaseEvidence();}
 }
@@ -193,17 +207,22 @@ function publicRFQRows(){
     if(evidenceFeed.error) return empty("公开询价暂时读不到","可以重试，或打开平台原始目录。",action("retry-evidence","重试加载"));
     if(!evidenceFeed.record) return empty("正在读取公开采购询价","仅收录买家写明要采购的产品。");
     const terms=filters.rfqText.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const cutOff=filters.rfqAge==="all"?"":new Date(Date.now()-Number(filters.rfqAge)*86400000).toISOString().slice(0,10);
     const results=evidenceFeed.record.platform.filter(item=>
-        (filters.rfqMarket==="all"||item.market===filters.rfqMarket)&&
+        inMarket(filters.rfqMarket,item.market)&&
+        (filters.rfqInsert==="all"||item.insert===filters.rfqInsert)&&item.posted>=cutOff&&
         terms.every(term=>match(term,item.product,item.specs,item.reference,item.buyer,item.platform)));
     if(!results.length) return empty("没有匹配的公开询价","可以调整市场或关键词。");
-    return '<div class="section-head discovery-head"><div><h2>买家公开询价</h2><p class="record-meta">找到 '+results.length+' 条 · 原帖收集或复核 '+esc(evidenceFeed.record.checked)+' · 当前是否仍收报价待核</p></div></div>'+
+    results.sort((a,b)=>b.posted.localeCompare(a.posted));
+    return '<div class="section-head discovery-head"><div><h2>买家公开询价</h2><p class="record-meta">找到 '+results.length+' 条，来自 '+new Set(results.map(item=>item.market)).size+' 个国家或地区 · 原帖收集或复核 '+esc(evidenceFeed.record.checked)+' · 当前是否仍收报价待核</p></div></div>'+
         '<div class="search-body">'+results.map(item=>{
             const recorded=data.rfqs.some(row=>row.source_url===item.url||row.id==="public-rfq-"+item.reference);
             return '<article class="card"><div class="card-top"><h3>采购'+esc(item.product)+'</h3>'+marketBadge(item.market)+'</div>'+
                 '<dl class="rq-details"><div><dt>数量</dt><dd>'+esc(item.quantity||"原帖未披露")+'</dd></div><div><dt>发布时间</dt><dd>'+esc(item.posted)+'</dd></div>'+
                 '<div><dt>规格</dt><dd>'+esc(item.specs)+'</dd></div><div><dt>采购方</dt><dd>'+esc(item.buyer)+'</dd></div></dl>'+
-                '<div class="actions">'+badge(item.platform+' #'+item.reference)+external(item.listing||item.url,item.listing?"查看平台目录":"查看采购原帖")+
+                '<div class="actions">'+badge(item.platform+' #'+item.reference)+
+                (item.insert==="eva"?badge("要求 EVA","good"):item.insert==="eva_option"?badge("接受 EVA","good"):item.insert==="foam"?badge("泡棉 · 材质待核"):item.insert==="other"?badge("其他内衬"):"")+
+                external(item.listing||item.url,item.listing?"查看平台目录":"查看采购原帖")+
                 (recorded?badge("已保存","good"):action("save-public-rfq","保存到跟进","button secondary compact",item.reference))+'</div></article>';
         }).join("")+'</div>';
 }
@@ -219,7 +238,7 @@ function discoveryRows(){
     if(discover.busy&&!discover.result) return '<div class="empty"><div class="spinner" aria-hidden="true"></div><h2>正在联网查找企业</h2><p>正在查询选中城市的开放商业目录和地图。</p></div>';
     if(discover.issue) return empty("搜索暂时失败",esc(discover.issue));
     const report=discover.result;
-    if(!report) return empty("联网发现候选企业","选择市场或买家类型，点击上方按钮开始。也可以直接搜索两国。");
+    if(!report) return empty("联网发现候选企业","选择全球多市场、某个大洲，或具体国家。定制礼品盒优先，EVA 有要求时另行标识。");
     const {rows,notices}=report;
     const official=evidenceFeed.record?.official||[];
     const matching=rows.map(row=>({row,audit:auditFor(row,official)}));
@@ -228,14 +247,14 @@ function discoveryRows(){
     const tools=demandToolbar(checkedCount);
     const bill=notices.map(note=>{
         const area=cities[note.code]?.find(entry=>entry[0]===note.city)?.[1];
-        const text=sourceCopy[note.source]+(note.code?" "+note.code:"")+(area?" · "+area:"")+
+        const text=sourceCopy[note.source]+(note.code?" "+note.code:note.label?" · "+note.label:"")+(area?" · "+area:"")+
             (note.pending?"：查询中":note.ok?(note.release?" "+note.release:note.timestamp?" "+note.timestamp.slice(0,10):" 即时查询")+"：返回 "+note.count+" 条":"：暂不可用");
         return badge(text,note.ok?"good":note.pending?"":"warn");
     }).join(" ");
     const sourceLine='<div class="discovery-status"><div class="actions">'+bill+'</div>'+
         '<p class="muted"><a href="'+sourceLinks.osm+'" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="'+sourceLinks.overture+'" target="_blank" rel="noopener noreferrer">© Overture Maps Foundation 及数据提供者</a>'+
         (report.reused?" · 复用最近两分钟的查询":"")+'</p></div>';
-    if(!notices.some(n=>n.ok)) return sourceLine+empty("两个数据源暂时不可用","可以换一个重点城市稍后重试。稍后恢复前，指令库仍可用于补查。");
+    if(!notices.some(n=>n.ok)) return sourceLine+empty("所选数据源暂时不可用","可以换一个重点城市稍后重试。稍后恢复前，指令库仍可用于补查。");
     if(discover.demandOnly&&!filtered.length) return tools+sourceLine+demandEmpty(checkedCount);
     if(!rows.length) return tools+sourceLine+(discover.busy?empty("等待地图结果","开放商业目录没有匹配项，地图查询仍在运行。"):
         empty("这次没有命中","放宽公司关键词或买家类型，再次联网搜索。"));
@@ -263,11 +282,11 @@ function discoveryRows(){
 function discoveryPage(){
     const current=discover.market;
     const areas=current==="all"?[]:cities[current]||[];
-    const marketSelect=select("market",[["all","两国一起"],...values(markets)],current,"搜索市场")
+    const marketSelect=select("market",scopeChoices(),current,"搜索市场")
         .replace("<select ","<select data-discovery=\"market\" ");
-    const citySelect=areas.length?select("city",[["","所有重点城市"],...areas.map(([key,name])=>[key,name])],discover.city,"搜索城市"):"";
+    const citySelect=areas.length?select("city",[["","默认重点城市"],...areas.map(([key,name])=>[key,name])],discover.city,"搜索城市"):"";
     const companySelect=select("role",[["all","全部买家类型"],...values(labels)],discover.role,"买家类型");
-    return '<section class="section discovery-control"><h2>自动找客户</h2><p class="subtitle">点一次，同时查询开放商业目录和地图，结果直接回到这里。</p>'+
+    return '<section class="section discovery-control"><h2>自动找客户</h2><p class="subtitle">全球和大洲搜索查已覆盖的商业中心；选具体国家或城市可联网补查地图。</p>'+
         '<form id="discovery-form" class="discovery-form"><fieldset class="discovery-filters" '+(discover.busy?"disabled":"")+'><label class="field"><span>市场</span>'+marketSelect+'</label>'+
         (citySelect?'<label class="field"><span>城市</span>'+citySelect+'</label>':'')+'<label class="field"><span>买家类型</span>'+companySelect+'</label>'+
         '<label class="field"><span>关键词（选填）</span><input name="term" type="search" maxlength="60" value="'+esc(discover.term)+'" placeholder="例如 gift box 或 perfume"></label></fieldset>'+
@@ -275,7 +294,7 @@ function discoveryPage(){
         '<section id="rows" aria-live="polite">'+discoveryRows()+'</section>';
 }
 function search(){
-    return header("客户发现","澳洲和阿联酋企业发现、核验与线索录入。")+
+    return header("客户发现","全球定制礼品盒企业发现、搜索与线索录入。")+
         tabs("searchKind",[["live","自动搜索"],["main","指令库"],["cross","跨平台"],["native","站内词"]])+
         (filters.searchKind==="live"?discoveryPage():librarySearch());
 }
@@ -312,7 +331,7 @@ function addDiscovery(ids){
 }
 function rfqRows(){
     if(filters.rfqTab==="public") return publicRFQRows();
-    const rows=data.rfqs.filter(row=>(filters.rfqMarket==="all"||row.market===filters.rfqMarket)&&match(filters.rfqText,row.title,row.product,row.quantity,row.reference,row.requirements,row.notes))
+    const rows=data.rfqs.filter(row=>inMarket(filters.rfqMarket,row.market)&&match(filters.rfqText,row.title,row.product,row.quantity,row.reference,row.requirements,row.notes))
         .sort((a,b)=>(a.status==="closed")-(b.status==="closed")||(a.next_date||"9999").localeCompare(b.next_date||"9999"));
     if(!rows.length) return empty(data.rfqs.length?"没有匹配的询价":"暂无询价",data.rfqs.length?"换一个市场或搜索词。":"发现 RFQ 后，保存原帖、需求和当前核验状态。",action("new-rfq","新增询价"));
     return '<p class="result-count">显示 '+rows.length+' 条询价</p><div class="list">'+rows.map(row=>
@@ -322,10 +341,13 @@ function rfqRows(){
 }
 function rfq(){return header("采购询价","查看买家明确要采购的东西，保存需要跟进的原帖。",action("new-rfq","＋ 新增询价"))+
     tabs("rfqTab",[["public","买家公开询价"],["mine","我的跟进"]])+
-    '<div class="actions" style="margin-bottom:14px">'+external("https://www.tradewheel.com/buyers/gift-boxes/australia/","澳洲报价入口")+external("https://www.tradewheel.com/buyers/gift-boxes/uae/","阿联酋报价入口")+external("https://www.abraa.com/rfqs","Abraa RFQ")+'</div>'+
-    controls([filterInput("rfqText","搜索询价、项目号或内容"),filterSelect("rfqMarket",[["all","所有市场"],...values(markets)],"市场")])+'<div id="rows">'+rfqRows()+'</div>';}
-function guide(){return header("实操手册","词库、目录、规模核验、触达规则、话术和执行步骤。")+
-    '<div class="guide-intro"><a class="button secondary" href="./assets/guide.html" target="_blank" rel="noopener">单页打开手册</a><a class="button secondary" href="./assets/offline-tool.zip" download>离线 Python 工具</a></div><iframe class="guide-frame" title="澳洲与阿联酋获客手册" src="./assets/guide.html" loading="lazy"></iframe>';}
+    '<div class="actions" style="margin-bottom:14px">'+external("https://www.tradewheel.com/buyers/gift-boxes/","全球礼盒询价入口")+external("https://www.go4worldbusiness.com/buyleads/paper-gift-boxes.html","公开买家采购入口")+'</div>'+
+    controls([filterInput("rfqText","搜索询价、项目号或内容"),filterSelect("rfqMarket",scopeChoices(),"市场"),...(filters.rfqTab==="public"?[
+        filterSelect("rfqInsert",[["all","所有内衬要求"],["eva","要求 EVA"],["eva_option","接受 EVA"],["foam","泡棉材质待核"],["other","其他内衬"]],"内衬要求"),
+        filterSelect("rfqAge",[["all","所有发布日期"],["30","最近 30 天"],["90","最近 90 天"]],"发布日期")]:[])])+'<div id="rows">'+rfqRows()+'</div>';}
+function guide(){return header("实操手册","全球搜索与核验入口，并保留澳洲、阿联酋专项手册。")+
+    '<section class="section"><h2>全球获客怎么用</h2><p class="subtitle">主推定制礼品盒。EVA 可作为配套。询价按买家原文区分要求 EVA、接受 EVA 和泡棉材质待核。先按国家或城市找企业，再核当地公开登记、买家身份及采购原帖。全球多市场搜索覆盖开放目录收录的商业城市，其他地区可用国家或城市查地图。</p><div class="actions" style="margin-top:12px"><a class="button" href="#search">全球找客户</a><a class="button secondary" href="#rfq">看明确采购</a></div></section>'+
+    '<div class="guide-intro" style="margin-top:16px"><a class="button secondary" href="./assets/guide.html" target="_blank" rel="noopener">澳洲与阿联酋专项手册</a><a class="button secondary" href="./assets/offline-tool.zip" download>原双市场离线工具</a></div><iframe class="guide-frame" title="澳洲与阿联酋获客手册" src="./assets/guide.html" loading="lazy"></iframe>';}
 function render(top=true) {
     nav();
     view.innerHTML=({home,leads,search,rfq,guide})[route]();
@@ -365,7 +387,9 @@ function frame(title,body,foot=""){
 }
 function leadForm(seed={}){
     const existing=Boolean(seed.id);
-    const lead={market:filters.leadMarket==="all"?filters.market:filters.leadMarket,stage:"new",...seed};
+    const selectedMarket=Object.hasOwn(markets,filters.leadMarket)?filters.leadMarket:
+        Object.hasOwn(markets,discover.market)?discover.market:"US";
+    const lead={market:selectedMarket,stage:"new",...seed};
     const input=(title,name,opts={})=>fieldSource(title,name,lead,opts);
     const register={unknown:"未知",active:"有效登记",inactive:"已停业／注销"};
     const owners={unknown:"未知",independent:"已核独立",group:"集团或连锁",china_supplier:"中国供应商"};
@@ -377,7 +401,7 @@ function leadForm(seed={}){
         input("独立归属证据","ownership_evidence",{wide:true,kind:"textarea"})+input("已核员工人数","employees_upper",{kind:"number"})+
         input("至少两类小团队信号","size_signal",optsOf(yesNo))+input("员工或小微证据","employees_evidence",{kind:"textarea",wide:true})+
         input("AU 年营收，澳元","annual_revenue_aud_upper",{kind:"number",market:"AU"})+input("AU 年营收证据","revenue_evidence",{market:"AU"})+
-        input("UAE 官方小微口径","uae_size_status",{...optsOf(uae),market:"AE"})+input("UAE 经营范围证据","trade_scope_evidence",{market:"AE"}));
+        input("当地小微口径","local_size_status",{...optsOf(uae),market:"non-AU"})+input("当地经营范围证据","trade_scope_evidence",{market:"non-AU"}));
     const priority=group(Object.entries(pointOptions).map(([key,options])=>
         input(pointLabels[key],key,{options:options.map(([points,label])=>[points,points+" · "+label])})).join(""));
     const permission=group(input("授权类型","contact_basis",optsOf(basisLabels))+input("本次联系渠道","contact_channel",{options:[["","请选择"],...values(channelLabels)]})+
@@ -403,10 +427,12 @@ function updateLive(){
         (s.reasons.length?'　'+esc(s.reasons.join("、")):"")+'</div>';
     const phone=phoneInfo(raw.phone,row.market);
     $("#phone-info").textContent=phone.message?(phone.e164+" "+phone.message+"。格式通过仅用于校验，触达依据单独核验。").trim():"";
-    form.querySelectorAll("[data-market]").forEach(elem=>elem.hidden=elem.dataset.market!==row.market);
+    form.querySelectorAll("[data-market]").forEach(elem=>elem.hidden=elem.dataset.market==="non-AU"?row.market==="AU":elem.dataset.market!==row.market);
 }
 function rfqForm(seed={}){
-    const row={market:filters.rfqMarket==="all"?filters.market:filters.rfqMarket,status:"verify",...seed};
+    const selectedMarket=Object.hasOwn(markets,filters.rfqMarket)?filters.rfqMarket:
+        Object.hasOwn(markets,discover.market)?discover.market:"US";
+    const row={market:selectedMarket,status:"verify",...seed};
     const input=(title,name,opts={})=>fieldSource(title,name,row,opts);
     const body='<form id="rfq-form" data-id="'+esc(row.id||"")+'"><p class="form-errors" role="alert" id="form-error"></p>'+
         group(input("询价主题","title",{required:true,wide:true})+input("采购品","product")+input("采购数量","quantity",{placeholder:"例如 2,000 套；未知可空着"})+
@@ -522,12 +548,20 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("input",event=>{
     const {filter}=event.target.dataset;
-    if(filter){filters[filter]=event.target.value;refreshRows();}
+    if(filter){
+        filters[filter]=event.target.value;
+        if(filter==="market"&&route==="search") render(false);
+        else refreshRows();
+    }
     if(event.target.form?.id==="lead-form") updateLive();
 });
 document.addEventListener("change",event=>{
     const {filter}=event.target.dataset;
-    if(filter){filters[filter]=event.target.value;refreshRows();}
+    if(filter){
+        filters[filter]=event.target.value;
+        if(filter==="market"&&route==="search") render(false);
+        else refreshRows();
+    }
     if(event.target.id==="import-file") importFile(event.target.files[0]);
     const {candidate, discovery}=event.target.dataset;
     if(candidate){
