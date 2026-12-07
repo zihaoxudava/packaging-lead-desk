@@ -487,7 +487,9 @@ function signalRows(){
             '<p>'+esc(row.fit)+'</p><p class="company-contact">'+esc(row.contact)+'</p><p class="record-meta">'+esc(row.contactType)+
             ' · 触达依据待核</p><div class="actions">'+external(row.contactUrl,"官网联系方式")+
             external(row.record,"海关原始记录")+'</div><details><summary>主体与商品依据</summary><div class="details-body"><p>'+esc(row.status)+
-            '</p><div class="actions">'+external(row.registry,"官方公司登记")+external(row.product,"礼盒应用页")+'</div></div></details></article>').join("")+'</div>';
+            '</p>'+(row.person?'<p class="record-meta">公开经营人员：'+esc(row.person)+'。联系入口为公司公用渠道。</p>':"")+
+            '<div class="actions">'+external(row.registry,"官方公司登记")+external(row.product,"礼盒应用页")+
+            external(row.personUrl,"公开人员出处")+'</div></div></details></article>').join("")+'</div>';
 }
 function signals(){
     return header("展会与海关","看主办方日期与展商入口，按进口记录核对公司公开联系方式。")+

@@ -97,6 +97,8 @@
       "status": "英国登记有效、官方进口行已核。实际规格、采购期和规模待核。",
       "contact": "hello@discothequefragrances.com",
       "contactType": "官网一般商务咨询",
+      "person": "Jessie Willner、Hanover Booth、Whitney Moulton（官网列为联合创始人）",
+      "personUrl": "https://discothequefragrances.com/pages/about",
       "contactUrl": "https://discothequefragrances.com/pages/contact",
       "product": "https://discothequefragrances.com/products/the-discovery-set-of-8",
       "registry": "https://find-and-update.company-information.service.gov.uk/company/16660055",
@@ -128,6 +130,8 @@
       "contact": "官网联系表单",
       "contactType": "公开企业联系入口",
       "contactUrl": "https://www.taylr.co.uk/pages/contact-us",
+      "person": "Max、Lauren（官网列为创始人）",
+      "personUrl": "https://www.taylr.co.uk/pages/about-us",
       "product": "https://www.taylr.co.uk/pages/corporate-gifting",
       "registry": "https://find-and-update.company-information.service.gov.uk/company/16864657",
       "record": "https://www.uktradeinfo.com/umbraco/api/searchdownload/traders?commodities=48195000&filename=Trader+search+results.csv"
@@ -143,6 +147,8 @@
       "contact": "support@atolyestone.com · +44 20 3663 0230",
       "contactType": "官网公开客服，采购负责人待核",
       "contactUrl": "https://atolyestone.com/pages/contact-us",
+      "person": "Mehmet Karzaoglu（英国企业登记列为在任董事）",
+      "personUrl": "https://find-and-update.company-information.service.gov.uk/company/09499273/officers",
       "product": "https://atolyestone.com/pages/faqs",
       "registry": "https://find-and-update.company-information.service.gov.uk/company/09499273",
       "record": "https://www.uktradeinfo.com/traders/atolyestone-limited-140369"
