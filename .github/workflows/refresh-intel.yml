@@ -2,9 +2,6 @@ name: Check public buyer websites
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["scripts/refresh_intel.py", "assets/shortlist.json", ".github/workflows/refresh-intel.yml"]
 
 permissions:
   contents: read
