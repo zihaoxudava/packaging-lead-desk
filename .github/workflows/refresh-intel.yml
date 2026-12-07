@@ -1,0 +1,31 @@
+name: Check public buyer websites
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/refresh_intel.py", "assets/shortlist.json", ".github/workflows/refresh-intel.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-buyer-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/refresh_intel.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website-audit
+          path: assets/website-audit.json
+          retention-days: 14
+          if-no-files-found: error
