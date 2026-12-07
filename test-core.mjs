@@ -5,6 +5,7 @@ import {normalizeLead,scoreLead,phoneInfo,cleanEmail,extractBusiness,safeURL,nor
 import catalog from "./assets/catalog.js";
 import {cities, inMarket, scopeChoices} from "./assets/geography.mjs";
 import {globalSearchTemplates} from "./assets/world-templates.mjs";
+import {factoryEvidence,withFactorySearchExclusions} from "./assets/factory.mjs";
 import worldIndex from "./assets/world-index.mjs";
 
 test("global search supports local leads, custom gift box queries and the correct regional scope",()=>{
@@ -125,6 +126,36 @@ test("online sources consolidate and classify unverified trade candidates",()=>{
     assert.match(match[0].detail,/待核/);
     const duplicate={...dir[0],source:"osm",name:"Packaging Trading"};
     assert.equal(consolidate([...dir,duplicate],"all","")[0].sources.length,2);
+});
+
+test("same-product factories are filtered using website, directory and map evidence",()=>{
+    const excluded=new Set();
+    const directory=directoryCandidates({results:[
+        {id:"box-by-hand",market:"AE",city:"Dubai",name:"Box By Hand",category:"packing_supply_store",website:"https://boxbyhand.com"},
+        {id:"paper",market:"AE",city:"Dubai",name:"Al Sample Paper Cartons",category:"manufacturer"},
+        {id:"wholesale",market:"AE",city:"Dubai",name:"Rigid Gift Box Trading FZE",category:"packing_supply_store"},
+        {id:"ambiguous",market:"AE",city:"Dubai",name:"Common Packaging",category:"packing_supply_store"},
+    ]},"AE","",excluded);
+    const mapped=osmCandidates({elements:[
+        {id:1,type:"node",lat:25.2,lon:55.3,tags:{name:"Common Packaging LLC",craft:"packaging",description:"We manufacture paper gift boxes in-house."}},
+        {id:2,type:"node",lat:25.2,lon:55.3,tags:{name:"Horizon Gift Boxes",shop:"gift",description:"We partner with factories and source from independent suppliers."}}
+    ]},"AE","Dubai",excluded);
+    assert.deepEqual(consolidate([...directory,...mapped],"all","",excluded).map(row=>row.name).sort(),
+        ["Horizon Gift Boxes","Rigid Gift Box Trading FZE"]);
+    assert.equal(factoryEvidence({name:"The Perfume Oil Factory",category:"cosmetic_products_manufacturer",
+        description:"We manufacture perfume in-house. We outsource gift boxes."}),null);
+    assert.equal(factoryEvidence({name:"Prestige Packaging Industries",website:"https://www.prestige-industries.fr/"}).label,"官网披露自营包装生产");
+    assert.equal(factoryEvidence({name:"Fábrica de Cajas Acme"}).label,"企业名称有同类生产信号");
+    const previouslySaved=normalizeLead({...qualified,company_name:"Abbe Box Supply",website:"https://www.abbe.com.au/"});
+    assert.equal(scoreLead(previouslySaved).gate,"PEER");
+});
+
+test("search-engine exclusions match the displayed and copyable buyer query",()=>{
+    for(const engine of ["Google","Bing"]){
+        const query=withFactorySearchExclusions(engine,"gift box importer", "https://example.com/?q=gift+box+importer");
+        assert.match(query.query,/our own factory/);
+        assert.equal(new URL(query.url).searchParams.get("q"),query.query);
+    }
 });
 
 import {auditFor,officialOpen,platformToRFQ} from "./assets/purchase.mjs";

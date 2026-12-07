@@ -29,9 +29,9 @@
       "market": "AU",
       "name": "Abbe Industrial Packaging",
       "host": "abbe.com.au",
-      "url": "https://www.abbe.com.au/",
-      "status": "unavailable",
-      "summary": "本轮未能读取该官网入口，采购方向未核。"
+      "url": "https://www.abbe.com.au/abbe-industrial-packaging-pty-ltd/",
+      "status": "reviewed",
+      "summary": "官网披露澳洲 Dandenong South 制造设施及纸箱生产。按同行处理。"
     },
     {
       "market": "AU",
@@ -168,9 +168,9 @@
       "market": "AE",
       "name": "The RPS LLC",
       "host": "therpsllc.com",
-      "url": "https://www.therpsllc.com/",
-      "status": "unavailable",
-      "summary": "本轮未能读取官网入口，采购方向待核。"
+      "url": "https://therpsllc.com/product/rigid-boxes-printing-supplier-dubai/",
+      "status": "reviewed",
+      "summary": "官网介绍在迪拜手工制造硬礼盒。按同行处理。"
     }
   ],
   "platform": [

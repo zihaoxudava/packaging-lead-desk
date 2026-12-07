@@ -1,4 +1,5 @@
 import {markets} from "./geography.mjs";
+import {factoryEvidence} from "./factory.mjs";
 export {markets};
 export const labels = {
     corporate_gifts:"企业礼品公司",promo_distributor:"促销品经销商",niche_brand:"小众消费品牌",
@@ -41,7 +42,9 @@ export function scoreLead(row) {
     const independent=row.ownership==="independent" && has(row,"ownership_evidence");
     const small=((employees!==null && employees<20) || (!au && localSize==="micro_small")) && has(row,"employees_evidence");
     const marketCondition=au?(revenue!==null && revenue<10000000 && has(row,"revenue_evidence")):has(row,"trade_scope_evidence");
-    const buyer=row.role_status==="buyer" && Object.hasOwn(labels,row.buyer_type);
+    const factory=factoryEvidence({name:row.company_name,website:row.website,market:row.market});
+    const peer=row.role_status==="peer"||Boolean(factory);
+    const buyer=!peer && row.role_status==="buyer" && Object.hasOwn(labels,row.buyer_type);
     const sizeSignal=row.size_signal==="yes";
     const qualification=25*registered+20*independent+(small?25:sizeSignal?12:0)+20*marketCondition+10*buyer;
     const reasons=[];
@@ -51,13 +54,13 @@ export function scoreLead(row) {
     if(row.registration_status==="inactive") reasons.push("登记注销或已停业");
     if(["group","china_supplier"].includes(row.ownership)) reasons.push("集团或中国供应商");
     if(row.role_status==="irrelevant") reasons.push("已核无关或买家不实");
-    const gate=reasons.length?"EXCLUDE":row.role_status==="peer"?"PEER":qualification===100?"VERIFIED":"PENDING";
+    const gate=reasons.length?"EXCLUDE":peer?"PEER":qualification===100?"VERIFIED":"PENDING";
     const fit=Number(row.fit)||0, demand=Number(row.demand)||0;
     const size=gate==="VERIFIED"?(employees!==null&&employees<10?25:22):gate==="PENDING"&&sizeSignal?15:0;
     const priority=size+fit+demand+(Number(row.contact)||0)+(Number(row.activity)||0)+(Number(row.buyer_role)||0);
     const segment=gate==="EXCLUDE"?"排除":gate==="PEER"?"同行":gate==="PENDING"?(priority>=45?"普通待核":"暂归档"):
         priority>=80&&fit>=15&&demand>=18?"优质买家":priority>=60?"普通线索":"暂归档";
-    if(gate==="PEER") reasons.push("自营同类生产，未见外采证据");
+    if(peer) reasons.push(factory?.label||"已标为同行或自营同类生产");
     if(gate==="PENDING") {
         if(!registered) reasons.push("登记");
         if(!independent) reasons.push("独立归属");

@@ -1,4 +1,5 @@
 import {safeURL,labels} from "./core.mjs";
+import {factoryEvidence} from "./factory.mjs";
 
 import {cities,markets,inMarket,mapEndpoint} from "./geography.mjs";
 import worldIndex from "./world-index.mjs";
@@ -17,7 +18,6 @@ const words = {
     box:/gift box|rigid box|presentation box|geschenkbox|coffret cadeau|caja(?:s)? de regalo|caixa de presente|礼盒|ギフトボックス|선물 상자|علبة هدايا|علب هدايا/i,
     irrelevant:/\b(?:tour packages?|package tours?|travel service|travel agent|travel agency|tour operator|holiday packages?)\b/i,
     strict:/rigid box|rigid gift|magnetic box|presentation box|foam insert|\bEVA (?:foam|insert)\b|فوم/i,
-    peer:/\b(?:packaging|gift box(?:es)?|boxes) manufactur(?:ers?|ing)\b|\b(?:printing|packaging) factory\b/i,
     heads:/^(?:sephora|mecca|myer|david jones|target|kmart|woolworths|coles|boots|virgin megastore|carrefour|lul[uū]|miniso|daiso|ikea|amazon|harvey norman|l'occitane|chanel|dior|fnp|alibaba|made[ -]in[ -]china|temu|shein|walmart|costco|walgreens|cvs|dollar tree|dollar general|tj maxx|tjx|tesco|sainsbury|john lewis|harrods|primark|flowers and plants|marks\s*[&+]\s*spencer|jbhifi|jb hi-fi|lush|chemist warehouse|cotton on)(?:$|[\s:–,(-])/i
 };
 const selectedCities=(market,city)=>Object.entries(cities).flatMap(([code,entries])=>
@@ -26,10 +26,16 @@ const key=(value)=>String(value??"").normalize("NFKC").toLowerCase()
     .replace(/[&+]/g," and ").replace(/\b(?:pty|ltd|llc|limited|fze|llp|fzco)\b/g," ")
     .replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const untrusted=(url)=>String(url??"").includes("://")?safeURL(url):safeURL(url?"https://"+url:"");
-const blockedSupplier=(name,website)=>words.heads.test(name)||words.peer.test(name)||
+const blockedSupplier=(name,website)=>words.heads.test(name)||
     /\b(?:huhtam[aä]ki|acme printing\s*(?:&|and)\s*packaging|westrock|smurfit kappa|international paper|graphic packaging international|amcor|sonoco|mondi|the body shop|sanrio|pok[eé]mon center|7[\s-]eleven)\b|セブン[‐－-]?イレブン|日比谷花壇|アカチャンホンポ|^dan\s*[+-]\s*dan/i.test(name)||
     /(?:^|\.)(?:alibaba\.com|made-in-china\.com|1688\.com|aliexpress\.com|huhtamaki\.com|acmelk\.com|sej\.co\.jp|sanrio\.co\.jp|cn)$/.test(host(website));
 const mapTag=(value)=>typeof value==="string"?value.slice(0,600):"";
+const companyKey=(market,name)=>market+"|"+key(name);
+function excludeFactory(company,excluded){
+    if(!factoryEvidence(company)) return false;
+    excluded?.add(companyKey(company.market,company.name));
+    return true;
+}
 
 export function inferRole(name, subject=""){
     const string=name+" "+subject.replaceAll("_"," ");
@@ -67,17 +73,20 @@ function resolveLocation(row,market,city){
     const lon=Number(row.lon??row.center?.lon);
     return selectedCities(market,city).find(({bbox:[south,west,north,east]})=>lat>=south&&lat<=north&&lon>=west&&lon<=east);
 }
-export function osmCandidates(payload, market, city) {
+export function osmCandidates(payload, market, city, excluded) {
     return (payload?.elements||[]).flatMap(item=>{
         const tags=item.tags||{};
         const name=mapTag(tags.name||tags["name:en"]||tags.brand);
         if(!name) return [];
         const location=resolveLocation(item,market,city);
         if(!location || !["node","way","relation"].includes(item.type)) return [];
-        const category=[tags.shop,tags.office,tags.craft,tags.description,tags["name:en"]].filter(x=>typeof x==="string").join(" / ");
-        const role=inferRole(name,category);
+        const category=[tags.shop,tags.office,tags.craft,tags["name:en"]].filter(x=>typeof x==="string").join(" / ");
+        const description=mapTag(tags.description||tags["description:en"]);
+        const role=inferRole(name,category)||inferRole(name,description);
         const website=untrusted(tags.website||tags["contact:website"]);
-        if(!role||blockedSupplier(name,website)||words.irrelevant.test(name+" "+category.replaceAll("_"," "))) return [];
+        if(excludeFactory({name,website,market,category:tags.craft||tags.shop||tags.office||category,
+            description,industrial:tags.industrial},excluded)) return [];
+        if(!role||blockedSupplier(name,website)||words.irrelevant.test(name+" "+category.replaceAll("_"," ")+" "+description)) return [];
         const address=[tags["addr:housenumber"],tags["addr:street"],tags["addr:suburb"]].filter(x=>typeof x==="string").join(" ");
         return [{
             id:"osm-"+item.type+"-"+item.id,name,market:location.market,city:location.id,role,category:mapTag(category),
@@ -87,12 +96,13 @@ export function osmCandidates(payload, market, city) {
         }];
     });
 }
-export function directoryCandidates(payload,market,city) {
+export function directoryCandidates(payload,market,city,excluded) {
     return (payload?.results||[]).filter(row=>row.market===market&&(!city||row.city===city)).flatMap(row=>{
         const name=mapTag(row.name);
         const category=mapTag(row.category);
         const website=untrusted(row.website);
-        if(!name||blockedSupplier(name,website)||words.irrelevant.test(name+" "+category.replaceAll("_"," "))) return [];
+        if(!name||excludeFactory({name,website,market,category,description:mapTag(row.description)},excluded)||
+            blockedSupplier(name,website)||words.irrelevant.test(name+" "+category.replaceAll("_"," "))) return [];
         const role=inferRole(name,category);
         if(!role||!Object.hasOwn(labels,role)) return [];
         return [{...row,id:"ov-"+row.id,name,role,website,source:"overture",
@@ -105,10 +115,12 @@ function rank(row){
     const matched={corporate_gifts:15,promo_distributor:14,niche_brand:7,retail:4,packaging_importer:16,re_exporter:18};
     return (matched[row.role]||0)+(words.box.test(queryText)?30:0)+(words.strict.test(queryText)?12:0)+(row.website?9:0)+(row.sources.length>1?5:0);
 }
-export function consolidate(rows,role,term){
+export function consolidate(rows,role,term,excluded=new Set()){
     const results=new Map();
     for(const row of rows){
-        const id=row.market+"|"+key(row.name)+"|"+row.city;
+        const company=companyKey(row.market,row.name);
+        if(excluded.has(company)) continue;
+        const id=company+"|"+row.city;
         const previous=results.get(id);
         if(!previous){
             results.set(id,{...row,sources:[row.source],ids:[row.id]});
@@ -198,16 +210,17 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
     const args=[market,city,role].join("|");
     const cached=cache.get(args);
     if(cached&&Date.now()-cached.at<2*60*1000){
-        return {...cached.value,rows:consolidate(cached.value.raw,role,term),reused:true};
+        return {...cached.value,rows:consolidate(cached.value.raw,role,term,cached.value.excluded),reused:true};
     }
     const files=[...legacyIndex,...worldIndex].filter(file=>file.markets.some(code=>inMarket(market,code)));
     const country=Object.hasOwn(markets,market);
     const mapCity=country?(city||cities[market]?.[0]?.[0]||""):"";
+    const excluded=new Set();
     const mapSearch=mapCity?Promise.allSettled([requestJSON(
         mapEndpoint(market)+"?data="+encodeURIComponent(overpassQuery(market,mapCity,role)),
         {cache:"no-store"},16000).then(payload=>{
             if(payload.remark&&!payload.elements?.length) throw Error("地图稍后可用");
-            return {rows:osmCandidates(payload,market,mapCity),timestamp:payload.osm3s?.timestamp_osm_base};
+            return {rows:osmCandidates(payload,market,mapCity,excluded),timestamp:payload.osm3s?.timestamp_osm_base};
         })
     ]):Promise.resolve([]);
     const replies=await Promise.allSettled(files.map(file=>requestJSON(new URL("./"+file.file,import.meta.url),{cache:"no-store"},13000)));
@@ -220,12 +233,12 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
             return;
         }
         const payload=response.value;
-        const list=file.markets.filter(code=>inMarket(market,code)).flatMap(code=>directoryCandidates(payload,code,city));
+        const list=file.markets.filter(code=>inMarket(market,code)).flatMap(code=>directoryCandidates(payload,code,city,excluded));
         raw=raw.concat(list);
         notices.push({source:"overture",label:country?"":file.label,code:country?market:"",ok:true,count:list.length,release:payload.release});
     });
     if(mapCity&&notices.some(item=>item.ok)){
-        onIndex?.({rows:consolidate(raw,role,term),notices:[...notices,{source:"osm",code:market,city:mapCity,pending:true}]});
+        onIndex?.({rows:consolidate(raw,role,term,excluded),notices:[...notices,{source:"osm",code:market,city:mapCity,pending:true}]});
     }
     const [map]=await mapSearch;
     if(map){
@@ -234,7 +247,7 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
         raw=raw.concat(mapData.rows);
         notices.push({source:"osm",code:market,city:mapCity,ok,count:mapData.rows.length,timestamp:mapData.timestamp});
     }
-    const value={raw,notices,time:new Date().toISOString()};
+    const value={raw,notices,excluded,time:new Date().toISOString()};
     if(notices.some(notice=>notice.ok)) cache.set(args,{at:Date.now(),value});
-    return {...value,rows:consolidate(raw,role,term),reused:false};
+    return {...value,rows:consolidate(raw,role,term,excluded),reused:false};
 }

@@ -1,6 +1,7 @@
 import catalog from "./catalog.js";
 import {countryChoices,scopeChoices,inMarket,marketEnglish,scopeName} from "./geography.mjs";
 import {globalSearchTemplates,globalNative} from "./world-templates.mjs";
+import {factoryEvidence,withFactorySearchExclusions} from "./factory.mjs";
 import {auditFor,officialOpen,platformToRFQ} from "./purchase.mjs";
 import {cities, sourceLinks, searchBusinesses, indexSourceURL, toLead} from "./discovery.js";
 import {markets, labels, basisLabels, channelLabels, stages, pointOptions, safeURL, scoreLead, phoneInfo,
@@ -134,7 +135,8 @@ function searchRows(){
         const base=catalog.searches[region]||globalSearchTemplates(region,catalog.negatives);
         const platform=catalog.platform.filter(row=>row[0]===region).map(row=>row.slice(1));
         const source=filters.searchKind==="main"||!platform.length?base:platform;
-        rows=source.map(([id,engine,role,target,query,url])=>({id,engine,role,target,query,url}));
+        rows=source.map(([id,engine,role,target,query,url])=>({id,engine,role,target,
+            ...(filters.searchKind==="main"?withFactorySearchExclusions(engine,query,url):{query,url})}));
     }
     rows=rows.filter(row=>(filters.searchKind==="native"||filters.engine==="all"||row.engine===filters.engine)&&
         (filters.searchKind!=="main"||filters.buyer==="all"||row.role===filters.buyer)&&match(filters.term,row.role,row.target,row.query,row.engine));
@@ -210,6 +212,7 @@ function publicRFQRows(){
     const cutOff=filters.rfqAge==="all"?"":new Date(Date.now()-Number(filters.rfqAge)*86400000).toISOString().slice(0,10);
     const results=evidenceFeed.record.platform.filter(item=>
         inMarket(filters.rfqMarket,item.market)&&
+        !factoryEvidence({name:item.company_name||item.buyer,website:item.buyer_website,market:item.market})&&
         (filters.rfqInsert==="all"||item.insert===filters.rfqInsert)&&item.posted>=cutOff&&
         terms.every(term=>match(term,item.product,item.specs,item.reference,item.buyer,item.platform)));
     if(!results.length) return empty("没有匹配的公开询价","可以调整市场或关键词。");
@@ -260,7 +263,7 @@ function discoveryRows(){
         empty("这次没有命中","放宽公司关键词或买家类型，再次联网搜索。"));
     const selected='<button class="button compact" type="button" id="add-chosen" data-action="add-chosen" '+(!discover.chosen.size?"disabled":"")+'>加入已选（'+discover.chosen.size+'）</button>';
     const subtitle=discover.demandOnly?"官网公告确认采购品类。资质、数量和截止日仍应以原帖为准。":
-        "已合并来源和去重。可按官网采购证据筛选。";
+        "已合并来源、去重并筛除有同类自制信号的企业。剩余候选的外采身份待核。";
     const heading='<div class="section-head discovery-head"><div><h2>'+ (discover.demandOnly?"符合官网采购条件 ":"发现 ")+filtered.length+' 家候选</h2><p class="record-meta">'+subtitle+'</p></div>'+selected+'</div>';
     const shown=filtered.slice(0,discover.limit).map(({row,audit})=>{
         const inDesk=data.leads.some(item=>item.id==="discovery-"+row.id||row.ids.some(id=>item.id==="discovery-"+id));
@@ -286,7 +289,7 @@ function discoveryPage(){
         .replace("<select ","<select data-discovery=\"market\" ");
     const citySelect=areas.length?select("city",[["","默认重点城市"],...areas.map(([key,name])=>[key,name])],discover.city,"搜索城市"):"";
     const companySelect=select("role",[["all","全部买家类型"],...values(labels)],discover.role,"买家类型");
-    return '<section class="section discovery-control"><h2>自动找客户</h2><p class="subtitle">全球和大洲搜索查已覆盖的商业中心；选具体国家或城市可联网补查地图。</p>'+
+    return '<section class="section discovery-control"><h2>自动找客户</h2><p class="subtitle">默认避开自有纸盒、礼盒及相关内衬产线的同行。选国家或城市可联网补查地图。</p>'+
         '<form id="discovery-form" class="discovery-form"><fieldset class="discovery-filters" '+(discover.busy?"disabled":"")+'><label class="field"><span>市场</span>'+marketSelect+'</label>'+
         (citySelect?'<label class="field"><span>城市</span>'+citySelect+'</label>':'')+'<label class="field"><span>买家类型</span>'+companySelect+'</label>'+
         '<label class="field"><span>关键词（选填）</span><input name="term" type="search" maxlength="60" value="'+esc(discover.term)+'" placeholder="例如 gift box 或 perfume"></label></fieldset>'+
