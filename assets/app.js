@@ -20,7 +20,7 @@ const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"
 const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
 const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
 const filters={...defaults};
-const discover={market:"all",city:"",role:"all",term:"",result:null,busy:false,demandOnly:false,limit:24,chosen:new Set(),issue:""};
+const discover={market:"all",city:"",role:"all",term:"",result:null,busy:false,demandOnly:false,newOnly:false,limit:24,chosen:new Set(),issue:""};
 let route="smart", toastTimer, storageIssue=false;
 const esc=(value)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
 const values=(obj)=>Object.entries(obj);
@@ -249,7 +249,7 @@ function discoveryRows(){
     const official=evidenceFeed.record?.official||[];
     const matching=rows.map(row=>({row,audit:auditFor(row,official)}));
     const checkedCount=new Set(matching.filter(({audit})=>audit&&audit.status!=="unavailable").map(({audit})=>audit.host)).size;
-    const filtered=discover.demandOnly?matching.filter(({audit})=>officialOpen(audit)):matching;
+    const filtered=matching.filter(({row,audit})=>(!discover.demandOnly||officialOpen(audit))&&(!discover.newOnly||recent(row.indexAddedAt,7)));
     const tools=demandToolbar(checkedCount);
     const bill=notices.map(note=>{
         const area=cities[note.code]?.find(entry=>entry[0]===note.city)?.[1];
@@ -261,7 +261,9 @@ function discoveryRows(){
         '<p class="muted"><a href="'+sourceLinks.osm+'" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="'+sourceLinks.overture+'" target="_blank" rel="noopener noreferrer">© Overture Maps Foundation 及数据提供者</a>'+
         (report.reused?" · 复用既有结果":"")+'</p>'+dateMeta([["本次来源读取",report.time]])+'</div>';
     if(!notices.some(n=>n.ok)) return sourceLine+empty("所选数据源暂时不可用","可以换一个重点城市稍后重试。稍后恢复前，指令库仍可用于补查。");
-    if(discover.demandOnly&&!filtered.length) return tools+sourceLine+demandEmpty(checkedCount);
+    const newFilter='<div class="actions">'+action("directory-new",discover.newOnly?"显示全部目录候选":"只看近 7 天新增目录候选","button secondary compact")+'</div>';
+    if(discover.demandOnly&&!filtered.length&&!discover.newOnly) return tools+sourceLine+demandEmpty(checkedCount);
+    if(discover.newOnly&&!filtered.length)return tools+sourceLine+newFilter+empty("当前条件没有新增目录候选","可以显示全部候选或换市场。");
     if(!rows.length) return tools+sourceLine+(discover.busy?empty("等待地图结果","开放商业目录没有匹配项，地图查询仍在运行。"):
         empty("这次没有命中","放宽公司关键词或买家类型，再次联网搜索。"));
     const selected='<button class="button compact" type="button" id="add-chosen" data-action="add-chosen" '+(!discover.chosen.size?"disabled":"")+'>加入已选（'+discover.chosen.size+'）</button>';
@@ -280,12 +282,12 @@ function discoveryRows(){
         (inDesk?badge("已入库","good"):'<label class="candidate-check"><input type="checkbox" data-candidate="'+esc(row.id)+'" '+checked+' aria-label="选择 '+esc(row.name)+'"> 选择</label>')+'</div>'+
         proof+'<p class="record-meta">'+esc(row.detail)+(row.address?" · "+esc(row.address):"")+'</p>'+candidateDates(row,report.time)+
         (verified?dateMeta([["采购公告发布",audit.posted],["官网核验",audit.checkedAt||audit.checked||evidenceFeed.record?.checked]]):"")+
-        '<div class="actions">'+badge(status)+(verified?badge("官网明确采购","good"):"")+
+        '<div class="actions">'+badge(status)+(recent(row.indexAddedAt,7)?badge("新增目录","good"):"")+(verified?badge("官网明确采购","good"):"")+
         action("open-candidate","查看企业","button compact",row.id)+external(audited?.website,"打开已核官网")+external(indexSourceURL(row),row.source_url?"来源":"核验地图")+
         (audit?action("audit-row","官网核查","button secondary compact",row.id):"")+
         (verified?external(audit.url,"查看采购公告"):"")+(inDesk?"":action("add-candidate","加入线索","button secondary compact",row.id))+'</div></article>';
     }).join("");
-    return tools+sourceLine+heading+'<div class="search-body">'+shown+'</div>'+
+    return tools+sourceLine+heading+newFilter+'<div class="search-body">'+shown+'</div>'+
         (filtered.length>discover.limit?'<div class="load-more">'+action("show-more","再看 48 家","button secondary")+'</div>':"");
 }
 function discoveryPage(){
@@ -433,7 +435,7 @@ const dateMeta=pairs=>'<p class="record-meta">'+pairs.map(([label,date])=>esc(la
 const recent=(value,days)=>Boolean(value&&Date.parse(value)>=Date.now()-days*86400000);
 function urlHost(value){try{return new URL(value).hostname.replace(/^www\./i,"")}catch{return ""}}
 function candidateDates(row,time){
-    return dateMeta([["网页发布",row.publishedAt],["检索",row.checkedAt||time]])+
+    return dateMeta([["网页发布",row.publishedAt],["检索",row.checkedAt||time],...(row.indexAddedAt?[["新增到目录",row.indexAddedAt]]:[])])+
         (row.dateSources||[]).map(item=>'<p class="record-meta">'+esc(sourceCopy[item.source]||item.source)+' · '+
             (item.version?'目录版本 '+esc(item.version):'记录最后更新 '+esc(sourceDate(item.date)))+'</p>').join("");
 }
@@ -471,7 +473,8 @@ function autoRows(){
     const summary='<section class="batch-summary" aria-label="自动筛选概况"><div class="batch-metrics">'+pills.map(([value,label])=>
         '<div><strong>'+esc(value)+'</strong><span>'+label+'</span></div>').join("")+
         '</div><p class="batch-note">最近执行 '+esc(chinaTime(batch.when))+'（北京时间） · '+Object.keys(batch.markets||{}).length+
-        ' 个市场 · '+batch.pages+' 页 · '+batch.notRead+' 家未读。每天自动更新。</p></section>';
+        ' 个市场 · '+batch.pages+' 页 · '+batch.notRead+' 家未读。每天自动更新。</p>'+
+        (intel.auto.directory?.candidates?'<p class="batch-note">开放目录可搜 '+esc(intel.auto.directory.candidates.toLocaleString("zh-CN"))+' 条候选 · '+esc(intel.auto.directory.markets)+' 个有结果的市场 · 目录版本 '+esc(intel.auto.releases.join("、"))+'。 <a href="#search?run=all">开始全库搜索</a></p>':"")+'</section>';
     if(!rows.length) return summary+empty("当前市场暂无新线索","试试全球范围，或查看其他已核证据。");
     const cards=rows.slice(0,intel.limit).map(row=>{
         const proof=row.facts.procurement||row.facts.sourcing||row.facts.application;
@@ -739,6 +742,7 @@ document.addEventListener("click",event=>{
         if(route==="rfq"&&key==="public") void readPurchaseEvidence();
     }
     else if(name==="demand-filter"){discover.demandOnly=!discover.demandOnly;discover.chosen.clear();refreshRows();if(discover.demandOnly) void readPurchaseEvidence();}
+    else if(name==="directory-new"){discover.newOnly=!discover.newOnly;discover.chosen.clear();discover.limit=24;refreshRows();}
     else if(name==="public-rfq") openPlatform();
     else if(name==="audit-row") openAudit(key);
     else if(name==="open-candidate") openCandidate(key);

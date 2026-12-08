@@ -129,6 +129,7 @@ export function consolidate(rows,role,term,excluded=new Set()){
             previous.sources=[...new Set([...previous.sources,row.source])];
             previous.ids=[...new Set([...previous.ids,row.id])];
             if(!previous.dateSources.some(item=>item.source===evidenceDate.source&&item.date===evidenceDate.date&&item.version===evidenceDate.version)) previous.dateSources.push(evidenceDate);
+            if(!previous.indexAddedAt&&row.indexAddedAt)previous.indexAddedAt=row.indexAddedAt;
             if(!previous.website&&row.website) previous.website=row.website;
             if(!previous.address&&row.address) previous.address=row.address;
             if(!previous.source_url&&row.source_url) previous.source_url=row.source_url;

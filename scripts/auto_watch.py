@@ -236,7 +236,7 @@ def record_batch(previous, audited, seed_info, now):
         "sourcing":totals["sourcing"],"fit":totals["fit"],"unmatched":totals["unmatched"],
         "markets":dict(Counter(row["market"] for row in audited)),"map":seed_info.get("maps",[]),"newMatches":len(added)}
     return {"schema":1,"batch":batch,"history":[batch,*previous.get("history",[])][:14],
-            "checked":checked,"leads":ranked,"releases":seed_info.get("releases",[])}
+          "checked":checked,"leads":ranked,"releases":seed_info.get("releases",[]),"directory":seed_info.get("directory",{})}
 
 
 def main():
