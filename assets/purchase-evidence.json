@@ -175,6 +175,34 @@
   ],
   "platform": [
     {
+      "platform": "TradeWheel",
+      "reference": "1036449",
+      "market": "US",
+      "product": "折叠磁吸硬礼盒与定制 EVA 内衬",
+      "quantity": "正文提到 15,000 件；结构化数量未披露",
+      "posted": "2026-12-02",
+      "checkedAt": "2026-12-08",
+      "addedAt": "2026-12-08",
+      "url": "https://www.tradewheel.com/buyers/seeking-oem-manufacturer-for-magnetic-closure-rigid-gift/1036449/",
+      "specs": "纹理面纸包覆，电子及玻璃礼品包装场景；要求 EVA，询问平装装箱和 FOB 单价。",
+      "insert": "eva",
+      "buyer": "企业主体未公开"
+    },
+    {
+      "platform": "TradeWheel",
+      "reference": "1036432",
+      "market": "SE",
+      "product": "抽屉式香水硬礼盒与绒面内衬",
+      "quantity": "正文提到 12,000 套；结构化数量未披露",
+      "posted": "2026-12-02",
+      "checkedAt": "2026-12-08",
+      "addedAt": "2026-12-08",
+      "url": "https://www.tradewheel.com/buyers/bulk-purchase-inquiry-for-velvet-lined-gold-foil/1036432/",
+      "specs": "灰板抽屉盒，适配 100 mL 香水瓶，哑光表面及烫金工艺；要求绒面内衬。",
+      "insert": "other",
+      "buyer": "企业主体未公开"
+    },
+    {
       "market": "AE",
       "reference": "742460",
       "platform": "TradeWheel",

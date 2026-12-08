@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -45,7 +46,7 @@ def main():
     metadata=json.loads(Path("assets/country-data.mjs").read_text(encoding="utf-8").strip().removeprefix(FORMAT).removesuffix(";"))
     with urlopen(STAC,timeout=25) as src:
         release=json.load(src)["latest"]
-    conn=duckdb.connect(config={"extension_directory":str(Path(tempfile.gettempdir())/"lead-overture")})
+    conn=duckdb.connect(config={"extension_directory":os.environ.get("LEAD_OVERTURE_EXT_DIR",str(Path(tempfile.gettempdir())/"lead-overture"))})
     conn.execute("INSTALL httpfs")
     conn.execute("LOAD httpfs")
     conn.execute("SET http_timeout=30")
@@ -61,7 +62,7 @@ def main():
         identified=set()
         for label,lat,lon in cityRows:
             for row in build_area(conn,code,label,(lat-.20,lon-.24,lat+.20,lon+.24)):
-                if row["id"] in identified or quota[row["role"]]>=60:
+                if row["id"] in identified or quota[row["role"]]>=180:
                     continue
                 identified.add(row["id"])
                 quota[row["role"]]+=1

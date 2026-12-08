@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -18,18 +19,27 @@ REGIONS = {
         "Melbourne": (-38.08, 144.78, -37.69, 145.24),
         "Brisbane": (-27.67, 152.90, -27.33, 153.23),
         "Perth": (-32.17, 115.73, -31.79, 116.08),
+        "Adelaide": (-35.13, 138.38, -34.72, 138.77),
+        "Canberra": (-35.48, 148.93, -35.14, 149.26),
+        "Gold Coast": (-28.22, 153.24, -27.79, 153.55),
+        "Newcastle": (-33.08, 151.49, -32.74, 151.85),
+        "Hobart": (-43.05, 147.12, -42.72, 147.53),
     },
     "AE": {
         "Dubai": (24.98, 54.87, 25.34, 55.56),
         "Abu Dhabi": (24.26, 54.27, 24.61, 54.68),
         "Sharjah": (25.27, 55.36, 25.46, 55.66),
         "Ajman": (25.38, 55.40, 25.51, 55.64),
+        "Ras Al Khaimah": (25.66, 55.88, 25.93, 56.16),
+        "Fujairah": (25.03, 56.17, 25.24, 56.40),
+        "Al Ain": (24.03, 55.53, 24.36, 55.85),
+        "Umm Al Quwain": (25.48, 55.49, 25.64, 55.70),
     },
 }
 TERMS = {
     "re_exporter": r"re[- ]?export|إعادة التصدير",
-    "corporate_gifts": r"corporate gift|business gift|executive gift|custom gift|gift hamper|gifting|هدايا شركات|هدايا دعائية",
-    "promo_distributor": r"promotional|branded? merchandise|advertising gifts|هدايا ترويجية",
+    "corporate_gifts": r"corporate gift|business gift|executive gift|custom gift|gift hampers?|gifting|gift baskets?|هدايا شركات|هدايا دعائية",
+    "promo_distributor": r"promotional|branded? merchandise|custom merch|advertising gifts|هدايا ترويجية",
     "packaging_importer": r"\bpackag(?:ing|es?)\b|boxes trading|box suppl|تغليف|علب",
     "niche_brand": r"perfume|fragrance|oud|attar|cosmetics|skincare|jewell?ery|عطور|مجوهرات",
     "retail": r"gift|novelty|souvenir|hamper|هدايا",
@@ -86,7 +96,7 @@ def build_area(conn, market, city, bounds):
     selected = []
     counts = Counter()
     for _, row in found:
-        if counts[row["role"]] < 135:
+        if counts[row["role"]] < 240:
             selected.append(row)
             counts[row["role"]] += 1
     print(market, city, len(selected), dict(counts), flush=True)
@@ -99,7 +109,7 @@ def main():
     args = parser.parse_args()
     with urlopen(STAC, timeout=25) as stream:
         release = json.load(stream)["latest"]
-    conn = duckdb.connect(config={"extension_directory": str(Path(tempfile.gettempdir()) / "lead-overture")})
+    conn = duckdb.connect(config={"extension_directory": os.environ.get("LEAD_OVERTURE_EXT_DIR",str(Path(tempfile.gettempdir()) / "lead-overture"))})
     conn.execute("INSTALL httpfs")
     conn.execute("LOAD httpfs")
     conn.execute("SET http_timeout=25")

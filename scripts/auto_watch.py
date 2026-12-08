@@ -34,7 +34,7 @@ SKIP_DOMAINS = (
     "made-in-china.com","wa.me","whatsapp.com","lin.ee","tradewheel.com","yellowpages.com.au","yelp.com","cn",
 )
 ROLE_WEIGHT={"corporate_gifts":28,"promo_distributor":21,"niche_brand":18,"retail":8,"packaging_importer":17,"re_exporter":25}
-CAP=48
+CAP=96
 
 
 class CompanyPage(VisibleText):
@@ -181,10 +181,13 @@ def choose(rows, prior, now, limit=CAP):
     pool={}
     for item in matching:
         pool.setdefault(item["market"],[]).append(item)
-    next_au=min(12,limit//4)
-    next_ae=min(12,limit//4)
-    selected=pool.pop("AU",[])[:next_au]+pool.pop("AE",[])[:next_ae]
-    markets=sorted(pool)
+    next_au=min(24,limit//4)
+    next_ae=min(24,limit//4)
+    selected=pool.get("AU",[])[:next_au]+pool.get("AE",[])[:next_ae]
+    for market,taken in (("AU",next_au),("AE",next_ae)):
+        if market in pool:
+            pool[market]=pool[market][taken:]
+    markets=sorted(code for code in pool if pool[code])
     if markets:
         shift=now.date().toordinal()%len(markets)
         rotated=markets[shift:]+markets[:shift]
@@ -214,20 +217,24 @@ def record_batch(previous, audited, seed_info, now):
     leads={row["host"]:row for row in previous.get("leads",[])
            if row.get("checkedAt","")>=cutoff and row["host"] not in exclusions}
     totals=Counter(row["state"] for row in audited)
+    added=[]
     for row in audited:
         domain=row["host"]
         checked[domain]={"when":stamp,"state":row["state"]}
         if row["state"] in ("request_review","sourcing","fit"):
-            leads[domain]={**row,"checkedAt":stamp}
+            first=leads.get(domain,{}).get("firstSeenAt")
+            if domain not in leads and domain not in previous.get("checked",{}):
+                first=stamp
+                added.append(domain)
+            leads[domain]={**row,"checkedAt":stamp,**({"firstSeenAt":first} if first else {})}
         else:
             leads.pop(domain,None)
-    weight={"request_review":30,"sourcing":20,"fit":10}
-    ranked=sorted(leads.values(),key=lambda row:(-weight[row["state"]],-priority(row),row["host"]))[:250]
+    ranked=sorted(leads.values(),key=lambda row:row["checkedAt"],reverse=True)[:600]
     batch={"when":stamp,"targeted":len(audited),"readable":len(audited)-totals["unreadable"],
         "pages":sum(len(row["pages"]) for row in audited),"notRead":totals["unreadable"],
         "factoryOrGroup":totals["excluded"],"requestReview":totals["request_review"],
         "sourcing":totals["sourcing"],"fit":totals["fit"],"unmatched":totals["unmatched"],
-        "markets":dict(Counter(row["market"] for row in audited)),"map":seed_info.get("maps",[])}
+        "markets":dict(Counter(row["market"] for row in audited)),"map":seed_info.get("maps",[]),"newMatches":len(added)}
     return {"schema":1,"batch":batch,"history":[batch,*previous.get("history",[])][:14],
             "checked":checked,"leads":ranked,"releases":seed_info.get("releases",[])}
 
@@ -244,7 +251,7 @@ def main():
         previous=json.loads(args.output.read_text(encoding="utf-8"))
     now=datetime.now(timezone.utc)
     selected=choose(seeds["rows"],previous.get("checked",{}),now)
-    with ThreadPoolExecutor(max_workers=5) as executor:
+    with ThreadPoolExecutor(max_workers=7) as executor:
         audited=list(executor.map(read_company,selected))
     state=record_batch(previous,audited,seeds,now)
     args.output.write_text(json.dumps(state,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8",newline="\n")

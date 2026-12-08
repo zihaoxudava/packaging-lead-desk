@@ -15,12 +15,12 @@ const routes={
     smart:["◎","自动获客"],rfq:["▤","采购需求"],signals:["◇","展会与海关"],leads:["▦","已存线索"],
     search:["⌕","补充搜索"],home:["▦","总览"],guide:["◇","使用手册"]
 };
-const defaults={market:"US",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public",rfqInsert:"all",rfqAge:"all",smartMarket:"all",smartType:"auto",signalTab:"markets"};
+const defaults={market:"US",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public",rfqInsert:"all",rfqAge:"all",smartMarket:"all",smartType:"auto",smartAge:"all",signalTab:"markets"};
 const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"已归档"};
 const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
 const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
 const filters={...defaults};
-const discover={market:"all",city:"",role:"all",term:"",result:null,busy:false,demandOnly:false,limit:12,chosen:new Set(),issue:""};
+const discover={market:"all",city:"",role:"all",term:"",result:null,busy:false,demandOnly:false,limit:24,chosen:new Set(),issue:""};
 let route="smart", toastTimer, storageIssue=false;
 const esc=(value)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
 const values=(obj)=>Object.entries(obj);
@@ -219,14 +219,14 @@ function publicRFQRows(){
         terms.every(term=>match(term,item.product,item.specs,item.reference,item.buyer,item.platform)));
     if(!results.length) return empty("没有匹配的公开询价","可以调整市场或关键词。");
     results.sort((a,b)=>String(b.posted||"").localeCompare(String(a.posted||"")));
-    return '<div class="section-head discovery-head"><div><h2>买家公开询价</h2><p class="record-meta">找到 '+results.length+' 条，来自 '+new Set(results.map(item=>item.market)).size+' 个国家或地区 · 原帖收集或复核 '+esc(evidenceFeed.record.checked)+' · 当前是否仍收报价待核</p></div></div>'+
+    return '<div class="section-head discovery-head"><div><h2>买家公开询价</h2><p class="record-meta">找到 '+results.length+' 条，来自 '+new Set(results.map(item=>item.market)).size+' 个国家或地区 · 最新原帖 '+esc(sourceDate(results[0].posted))+' · 当前是否仍收报价待核</p></div></div>'+
         '<div class="search-body">'+results.map(item=>{
             const recorded=data.rfqs.some(row=>row.source_url===item.url||row.id==="public-rfq-"+item.reference);
             return '<article class="card"><div class="card-top"><h3>'+action("rfq-source","采购 "+item.product,"company-btn",item.reference)+'</h3>'+marketBadge(item.market)+'</div>'+
                 '<dl class="rq-details"><div><dt>数量</dt><dd>'+esc(item.quantity||"原帖未披露")+'</dd></div><div><dt>发布时间</dt><dd>'+esc(item.posted)+'</dd></div>'+
                 '<div><dt>规格</dt><dd>'+esc(item.specs)+'</dd></div><div><dt>采购方</dt><dd>'+esc(item.buyer)+'</dd></div></dl>'+
-                dateMeta([["原帖发布",item.posted],["证据核验",item.checked||evidenceFeed.record.checked]])+
-                '<div class="actions">'+badge(item.platform+' #'+item.reference)+
+                dateMeta([["原帖发布",item.posted],["证据核验",item.checkedAt||item.checked||evidenceFeed.record.checked],["入库",item.addedAt]])+
+                '<div class="actions">'+(recent(item.addedAt,7)?badge("新增收录","good"):"")+badge(item.platform+' #'+item.reference)+
                 (item.insert==="eva"?badge("要求 EVA","good"):item.insert==="eva_option"?badge("接受 EVA","good"):item.insert==="foam"?badge("泡棉 · 材质待核"):item.insert==="other"?badge("其他内衬"):"")+
                 external(item.listing||item.url,item.listing?"查看平台目录":"查看采购原帖")+
                 (recorded?badge("已保存","good"):action("save-public-rfq","保存到跟进","button secondary compact",item.reference))+'</div></article>';
@@ -274,18 +274,19 @@ function discoveryRows(){
         const status=row.sources.map(source=>sourceCopy[source]).join(" + ");
         const checked=discover.chosen.has(row.id)?"checked":"";
         const verified=officialOpen(audit);
+        const audited=intel.auto?.leads?.find(entry=>row.website&&urlHost(row.website)===entry.host);
         const proof=verified?'<p class="purchasing-proof"><strong>明确采购 '+esc(audit.item)+'</strong><br>'+esc(audit.quantity||"数量未披露")+' · '+esc(audit.deadline||"截止日期未披露")+'</p>':"";
         return '<article class="card live-result"><div class="card-top"><div><h3>'+action("open-candidate",row.name,"company-btn",row.id)+'</h3><p class="record-meta">'+esc(markets[row.market])+" · "+esc(location?.[1]||row.city)+" · "+esc(labels[row.role])+'</p></div>'+
         (inDesk?badge("已入库","good"):'<label class="candidate-check"><input type="checkbox" data-candidate="'+esc(row.id)+'" '+checked+' aria-label="选择 '+esc(row.name)+'"> 选择</label>')+'</div>'+
         proof+'<p class="record-meta">'+esc(row.detail)+(row.address?" · "+esc(row.address):"")+'</p>'+candidateDates(row,report.time)+
         (verified?dateMeta([["采购公告发布",audit.posted],["官网核验",audit.checkedAt||audit.checked||evidenceFeed.record?.checked]]):"")+
         '<div class="actions">'+badge(status)+(verified?badge("官网明确采购","good"):"")+
-        external(row.website,"网站")+external(indexSourceURL(row),row.source_url?"来源":"核验地图")+
+        action("open-candidate","查看企业","button compact",row.id)+external(audited?.website,"打开已核官网")+external(indexSourceURL(row),row.source_url?"来源":"核验地图")+
         (audit?action("audit-row","官网核查","button secondary compact",row.id):"")+
         (verified?external(audit.url,"查看采购公告"):"")+(inDesk?"":action("add-candidate","加入线索","button secondary compact",row.id))+'</div></article>';
     }).join("");
     return tools+sourceLine+heading+'<div class="search-body">'+shown+'</div>'+
-        (filtered.length>discover.limit?'<div class="load-more">'+action("show-more","再看 12 家","button secondary")+'</div>':"");
+        (filtered.length>discover.limit?'<div class="load-more">'+action("show-more","再看 48 家","button secondary")+'</div>':"");
 }
 function discoveryPage(){
     const current=discover.market;
@@ -308,10 +309,11 @@ function search(){
         (filters.searchKind==="live"?discoveryPage():librarySearch());
 }
 async function startDiscovery(){
-    discover.busy=true; discover.issue=""; discover.result=null; discover.chosen.clear(); discover.limit=12;
+    discover.busy=true; discover.issue=""; discover.result=null; discover.chosen.clear(); discover.limit=24;
     const params={market:discover.market,city:discover.city,role:discover.role,term:discover.term};
     render(false);
     void readPurchaseEvidence();
+    void readIntel();
     try{
         discover.result=await searchBusinesses(params,partial=>{
             discover.result=partial;
@@ -353,11 +355,11 @@ function rfq(){return header("采购询价","查看买家明确要采购的东�
     '<div class="actions" style="margin-bottom:14px">'+external("https://www.tradewheel.com/buyers/gift-boxes/","全球礼盒询价入口")+external("https://www.go4worldbusiness.com/buyleads/paper-gift-boxes.html","公开买家采购入口")+'</div>'+
     controls([filterInput("rfqText","搜索询价、项目号或内容"),filterSelect("rfqMarket",scopeChoices(),"市场"),...(filters.rfqTab==="public"?[
         filterSelect("rfqInsert",[["all","所有内衬要求"],["eva","要求 EVA"],["eva_option","接受 EVA"],["foam","泡棉材质待核"],["other","其他内衬"]],"内衬要求"),
-        filterSelect("rfqAge",[["all","所有发布日期"],["30","最近 30 天"],["90","最近 90 天"]],"发布日期")]:[])])+'<div id="rows">'+rfqRows()+'</div>';}
+        filterSelect("rfqAge",[["all","所有发布日期"],["7","最近 7 天"],["14","最近 14 天"],["30","最近 30 天"],["90","最近 90 天"]],"发布日期")]:[])])+'<div id="rows">'+rfqRows()+'</div>';}
 function guide(){return header("实操手册","全球搜索与核验入口，并保留澳洲、阿联酋专项手册。")+
     '<section class="section"><h2>全球获客怎么用</h2><p class="subtitle">主推定制礼品盒。EVA 可作为配套。询价按买家原文区分要求 EVA、接受 EVA 和泡棉材质待核。先按国家或城市找企业，再核当地公开登记、买家身份及采购原帖。全球多市场搜索覆盖开放目录收录的商业城市，其他地区可用国家或城市查地图。</p><div class="actions" style="margin-top:12px"><a class="button" href="#smart">看精准客户</a><a class="button secondary" href="#search">全球找客户</a><a class="button secondary" href="#rfq">看明确采购</a></div></section>'+
     '<div class="guide-intro" style="margin-top:16px"><a class="button secondary" href="./assets/guide.html" target="_blank" rel="noopener">澳洲与阿联酋专项手册</a><a class="button secondary" href="./assets/offline-tool.zip" download>原双市场离线工具</a></div><iframe class="guide-frame" title="澳洲与阿联酋获客手册" src="./assets/guide.html" loading="lazy"></iframe>';}
-const intel={list:null,audit:null,purchase:null,auto:null,market:null,loading:false,marketLoading:false,error:false,limit:12};
+const intel={list:null,audit:null,purchase:null,auto:null,market:null,loading:false,marketLoading:false,error:false,limit:24};
 async function publicAsset(file){
     const response=await fetch(new URL("./"+file,import.meta.url),{cache:"no-cache"});
     if(!response.ok) throw Error("HTTP "+response.status);
@@ -367,7 +369,7 @@ async function readIntel(){
     if(intel.loading||(intel.list&&intel.auto)) return;
     intel.loading=true;
     intel.error=false;
-    if(route==="smart") refreshRows();
+    if(route==="smart"||route==="search"&&filters.searchKind==="live") refreshRows();
     const [list,audit,purchase,auto]=await Promise.allSettled(["shortlist.json","website-audit.json","purchase-evidence.json","auto-leads.json"].map(publicAsset));
     intel.list=list.status==="fulfilled"?list.value:null;
     intel.audit=audit.status==="fulfilled"?audit.value:null;
@@ -428,6 +430,8 @@ const shortBusinessName=name=>String(name).split(/\s+[-|]\s+/,1)[0].trim();
 const chinaTime=value=>Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(value)):"";
 const sourceDate=value=>!value||!Number.isFinite(Date.parse(value))?"未公开":/^\d{4}-\d{2}-\d{2}$/.test(value)?value:chinaTime(value)+"（北京时间）";
 const dateMeta=pairs=>'<p class="record-meta">'+pairs.map(([label,date])=>esc(label)+' '+esc(sourceDate(date))).join(' · ')+'</p>';
+const recent=(value,days)=>Boolean(value&&Date.parse(value)>=Date.now()-days*86400000);
+function urlHost(value){try{return new URL(value).hostname.replace(/^www\./i,"")}catch{return ""}}
 function candidateDates(row,time){
     return dateMeta([["网页发布",row.publishedAt],["检索",row.checkedAt||time]])+
         (row.dateSources||[]).map(item=>'<p class="record-meta">'+esc(sourceCopy[item.source]||item.source)+' · '+
@@ -437,20 +441,24 @@ function openCandidate(key){
     const row=discover.result?.rows.find(item=>item.id===key);
     if(!row)return;
     const audit=auditFor(row,evidenceFeed.record?.official);
+    const checked=intel.auto?.leads?.find(entry=>row.website&&urlHost(row.website)===entry.host);
     frame(row.name,'<p>'+esc(row.detail)+'</p>'+candidateDates(row,discover.result.time)+
         (audit?dateMeta([["官网核验",audit.checkedAt||audit.checked||evidenceFeed.record?.checked],["采购公告发布",audit.posted]]):"")+
-        '<div class="actions">'+external(row.website,"企业官网")+external(indexSourceURL(row),"打开原始来源")+
+        (checked?dateMeta([["后台官网可读",checked.checkedAt]]):'<p class="record-meta">企业官网可访问性待核</p>')+
+        '<div class="actions">'+external(checked?.website,"打开已核官网")+external(indexSourceURL(row),"打开原始来源")+
         (audit?external(audit.url,"官网核验证据"):"")+'</div>',action("close","关闭","button secondary"));
 }
 function openRFQSource(key){
     const item=evidenceFeed.record?.platform.find(row=>row.reference===key);
     if(!item)return;
-    frame(item.product,'<p>'+esc(item.specs)+'</p>'+dateMeta([["原帖发布",item.posted],["证据核验",item.checked||evidenceFeed.record?.checked]])+
+    frame(item.product,'<p>'+esc(item.specs)+'</p>'+dateMeta([["原帖发布",item.posted],["证据核验",item.checkedAt||item.checked||evidenceFeed.record?.checked],["入库",item.addedAt]])+
         '<div class="actions">'+external(item.url,"查看采购原帖")+external(item.listing,"打开平台目录")+'</div>',action("close","关闭","button secondary"));
 }
 function autoCandidates(){
     return (intel.auto?.leads||[]).filter(row=>inMarket(filters.smartMarket,row.market)&&
-        !groupEvidence(row.website)&&!factoryEvidence({name:row.name,website:row.website,market:row.market}));
+        (filters.smartAge!=="new"||recent(row.firstSeenAt,7))&&
+        !groupEvidence(row.website)&&!factoryEvidence({name:row.name,website:row.website,market:row.market}))
+        .sort((a,b)=>String(b.firstSeenAt||b.checkedAt).localeCompare(String(a.firstSeenAt||a.checkedAt)));
 }
 function autoRows(){
     if(intel.loading&&!intel.auto) return empty("正在读取自动名单","正在加载最近一次后台筛选结果。");
@@ -458,7 +466,7 @@ function autoRows(){
     const rows=autoCandidates();
     const batch=intel.auto.batch;
     const pills=[
-        [batch.readable+" / "+batch.targeted,"本轮读到官网"],[rows.length,"当前市场线索"],[batch.factoryOrGroup,"本轮排除同行或集团"]
+        [batch.readable+" / "+batch.targeted,"本轮读到官网"],[rows.length,"当前市场线索"],[batch.newMatches??"—","本轮新增候选"],[batch.factoryOrGroup,"本轮排除同行或集团"]
     ];
     const summary='<section class="batch-summary" aria-label="自动筛选概况"><div class="batch-metrics">'+pills.map(([value,label])=>
         '<div><strong>'+esc(value)+'</strong><span>'+label+'</span></div>').join("")+
@@ -469,8 +477,8 @@ function autoRows(){
         const proof=row.facts.procurement||row.facts.sourcing||row.facts.application;
         const saved=data.leads.some(lead=>lead.id==="auto-"+row.host);
         return '<article class="card auto-card"><div class="result-kind">'+marketBadge(row.market)+badge(queueLabels[row.state],
-            row.state==="sourcing"?"good":row.state==="request_review"?"warn":"")+'</div><h3>'+external(proof?.url||row.website,shortBusinessName(row.name),"company-btn")+'</h3>'+
-            '<p class="record-meta">'+esc(labels[row.role])+' · '+(row.facts.small_signal?"有小团队佐证":"规模待核")+'</p>'+dateMeta([["官网核验",row.checkedAt],["原文发布",proof?.posted]])+
+            row.state==="sourcing"?"good":row.state==="request_review"?"warn":"")+(recent(row.firstSeenAt,7)?badge("新增收录","good"):"")+'</div><h3>'+external(proof?.url||row.website,shortBusinessName(row.name),"company-btn")+'</h3>'+
+            '<p class="record-meta">'+esc(labels[row.role])+' · '+(row.facts.small_signal?"有小团队佐证":"规模待核")+'</p>'+dateMeta([["官网可读时间",row.checkedAt],["原文发布",proof?.posted],["首次收录",row.firstSeenAt]])+
             (proof?'<p class="auto-proof">'+esc(proof.excerpt)+'</p>':"")+
             '<div class="actions">'+external(proof?.url||row.website,"看官网证据")+
             (saved?badge("已保存","good"):action("save-auto","保存","button secondary compact",row.host))+'</div></article>';
@@ -524,9 +532,10 @@ function signals(){
 }
 function smart(){
     return '<section class="workbench-hero"><div><h1>每天自动找礼品盒买家</h1><p>发现企业、核查官网、排除生产同行。打开就能看最新结果。</p></div>'+
-        '<div class="actions"><a class="button" href="#rfq">看采购需求</a><a class="button secondary" href="#signals">看展会与海关</a></div></section>'+
+        '<div class="actions"><a class="button" href="#search?run=all">搜全球候选</a><a class="button secondary" href="#rfq">看采购需求</a><a class="button secondary" href="#signals">看展会与海关</a></div></section>'+
         '<div class="workbench-toolbar">'+tabs("smartType",[["auto","自动名单"],["company","重点核验"],["official","官网明确采购"]])+
         '<div class="actions">'+filterSelect("smartMarket",scopeChoices(),"筛选市场")+
+        (filters.smartType==="auto"?filterSelect("smartAge",[["all","所有核验批次"],["new","近 7 天新增"]],"企业收录时间"):"")+
         '<a class="text-button" href="#search">补充搜索</a></div></div>'+
         '<div id="rows" aria-live="polite">'+smartRows()+'</div>';
 }
@@ -743,7 +752,7 @@ document.addEventListener("click",event=>{
     else if(name==="save-public-rfq") savePublicRFQ(key);
     else if(name==="add-candidate") addDiscovery([key]);
     else if(name==="add-chosen") addDiscovery([...discover.chosen]);
-    else if(name==="show-more"){discover.limit+=12;refreshRows();}
+    else if(name==="show-more"){discover.limit+=48;refreshRows();}
     else if(name==="new-lead") leadForm();
     else if(name==="edit-lead"){const row=data.leads.find(r=>r.id===key); if(row) leadForm(row);}
     else if(name==="new-rfq") rfqForm();

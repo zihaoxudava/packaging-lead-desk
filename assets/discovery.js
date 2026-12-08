@@ -11,8 +11,8 @@ export const sourceLinks = {
 const words = {
     reexport:/\bre[- ]?export(?:ers?|ing|s)?\b|إعادة التصدير/i,
     packaging:/\bpackaging\b|\bgift box|\bbox(?:es)? suppl|\bbox(?:es)? trading|verpackung|emballage|empaque|embalagem|包装|포장|パッケージ|تغليف|علب/i,
-    corporate:/corporate gift|business gift|executive gift|custom gift|gift hamper|gifting|cadeaux d.entreprise|werbegeschenk|regalos corporativos|brindes corporativos|企業ギフト|企业礼品|هدايا شركات|هدايا دعائية/i,
-    promo:/promotional|brand(?:ed)? merchandise|advertising gifts|هدايا ترويجية/i,
+    corporate:/corporate gift|business gift|executive gift|custom gift|gift hamper|gifting|gift basket|cadeaux d.entreprise|werbegeschenk|regalos corporativos|brindes corporativos|企業ギフト|企业礼品|هدايا شركات|هدايا دعائية/i,
+    promo:/promotional|brand(?:ed)? merchandise|custom merch|advertising gifts|هدايا ترويجية/i,
     brand:/perfum|fragrance|oud|attar|cosmetics|skincare|jewell?ery|عطور|مجوهرات/i,
     gift:/gift|novelty|souvenir|hamper|geschenk|cadeau|regalo|presente|礼品|ギフト|선물|هدايا/i,
     box:/gift box|rigid box|presentation box|geschenkbox|coffret cadeau|caja(?:s)? de regalo|caixa de presente|礼盒|ギフトボックス|선물 상자|علبة هدايا|علب هدايا/i,
@@ -103,7 +103,7 @@ export function directoryCandidates(payload,market,city,excluded) {
         const website=untrusted(row.website);
         if(!name||excludeFactory({name,website,market,category,description:mapTag(row.description)},excluded)||
             blockedSupplier(name,website)||words.irrelevant.test(name+" "+category.replaceAll("_"," "))) return [];
-        const role=inferRole(name,category);
+        const role=inferRole(name,category)||row.role;
         if(!role||!Object.hasOwn(labels,role)) return [];
         return [{...row,id:"ov-"+row.id,name,role,website,source:"overture",sourceVersion:mapTag(payload.release),
             source_url:safeURL(row.source_url),detail:words.strict.test(name+" "+row.category)?"有硬盒／内衬相关描述":"名称或开放目录分类相关"}];
