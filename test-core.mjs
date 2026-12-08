@@ -52,6 +52,18 @@ test("UAE verification treats registration and scale as separate facts",()=>{
     assert.equal(scoreLead(verified).gate,"VERIFIED");
     assert.equal(scoreLead(normalizeLead({...verified,registration_status:"unknown"})).gate,"PENDING");
 });
+test("ABN and LinkedIn signals cannot verify AU scale and UAE re-export needs its own record",()=>{
+    const abn="https://abr.business.gov.au/ABN/View?id=88676999090";
+    const linkedin="https://www.linkedin.com/company/example";
+    const weak=normalizeLead({...qualified,registration_evidence:abn,employees_upper:50,employees_evidence:linkedin,
+        revenue_evidence:abn,team_professional:linkedin,team_website:"https://example.com/team"});
+    assert.deepEqual([scoreLead(weak).gate,scoreLead(weak).qualification],["PENDING",63]);
+    assert.equal(scoreLead(normalizeLead({...qualified,revenue_evidence:abn})).gate,"PENDING");
+    const uae=normalizeLead({...qualified,market:"AE",buyer_type:"re_exporter",trade_scope_evidence:"Valid general-trading license"});
+    assert.equal(scoreLead(uae).gate,"PENDING");
+    assert.ok(scoreLead(uae).reasons.includes("实际转口证据"));
+    assert.equal(scoreLead({...uae,re_export_evidence:"Dated public export record for gift boxes"}).gate,"VERIFIED");
+});
 test("WhatsApp opt-in, project replies, refusals",()=>{
     const contact_channel="whatsapp",permission_evidence="retained",scope_match="yes";
     const score=(contact_basis)=>scoreLead(normalizeLead({...qualified,contact_basis,contact_channel,permission_evidence,scope_match}));

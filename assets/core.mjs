@@ -32,6 +32,16 @@ const has=(row,field)=>Boolean(text(row[field]));
 const num=(value)=>String(value??"").trim()!=="" && /^\d+(?:\.\d+)?$/.test(String(value).trim()) ? Number(value) : null;
 const inSet=(value,options,otherwise="")=>options.includes(value)?value:otherwise;
 export const uid=()=>globalThis.crypto?.randomUUID?.() || "lead-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+function supportsScale(evidence, registration){
+    const value=text(evidence);
+    if(!value||value===text(registration)) return false;
+    const urls=value.match(/https?:\/\/[^\s,，;；]+/gi)||[];
+    if(urls.length) return urls.some(url=>{
+        const domain=safeURL(url)&&new URL(url).hostname.replace(/^www\./i,"");
+        return domain&&!/(?:^|\.)(?:abr\.business\.gov\.au|abn\.business\.gov\.au|abr\.gov\.au|linkedin\.com)$/.test(domain);
+    });
+    return !/\b(?:ABN(?:\s+Lookup)?|LinkedIn)\b|领英/i.test(value);
+}
 export function scoreLead(row) {
     const employeeVal=num(row.employees_upper);
     const employees=Number.isInteger(employeeVal)?employeeVal:null;
@@ -40,24 +50,29 @@ export function scoreLead(row) {
     const localSize=row.local_size_status||row.uae_size_status;
     const registered=row.registration_status==="active" && has(row,"legal_id") && has(row,"registration_evidence");
     const independent=row.ownership==="independent" && has(row,"ownership_evidence");
-    const small=((employees!==null && employees<20) || (!au && localSize==="micro_small")) && has(row,"employees_evidence");
-    const marketCondition=au?(revenue!==null && revenue<10000000 && has(row,"revenue_evidence")):has(row,"trade_scope_evidence");
+    const teamConfirmed=supportsScale(row.employees_evidence,row.registration_evidence);
+    const revenueConfirmed=supportsScale(row.revenue_evidence,row.registration_evidence);
+    const small=((employees!==null && employees<20) || (!au && localSize==="micro_small")) && teamConfirmed;
+    const marketCondition=au?(revenue!==null && revenue<10000000 && revenueConfirmed):has(row,"trade_scope_evidence");
     const factory=factoryEvidence({name:row.company_name,website:row.website,market:row.market});
     const peer=row.role_status==="peer"||Boolean(factory);
-    const buyer=!peer && row.role_status==="buyer" && Object.hasOwn(labels,row.buyer_type);
-    const sizeSignal=row.size_signal==="yes";
-    const qualification=25*registered+20*independent+(small?25:sizeSignal?12:0)+20*marketCondition+10*buyer;
+    const reExportChecked=row.buyer_type!=="re_exporter"||has(row,"re_export_evidence");
+    const buyer=!peer && row.role_status==="buyer" && Object.hasOwn(labels,row.buyer_type) && reExportChecked;
+    const teamClues=new Set([row.team_website,row.team_directory,row.team_professional].map(value=>text(value)).filter(Boolean));
+    const softSize=Math.max(row.size_signal==="yes"?4:0,Math.min(12,teamClues.size*4));
+    const qualification=25*registered+20*independent+(small?25:softSize)+20*marketCondition+10*buyer;
     const reasons=[];
-    if(au && employees!==null && employees>=20) reasons.push("澳洲员工已确认至少 20 人");
-    if(au && revenue!==null && revenue>=10000000) reasons.push("澳洲年营业额已确认至少 1,000 万澳元");
-    if(!au && localSize==="large") reasons.push("已确认不符合该市场小微目标");
+    if(au && teamConfirmed && employees!==null && employees>=20) reasons.push("澳洲员工已确认至少 20 人");
+    if(au && revenueConfirmed && revenue!==null && revenue>=10000000) reasons.push("澳洲年营业额已确认至少 1,000 万澳元");
+    if(!au && localSize==="large" && teamConfirmed) reasons.push("已确认不符合该市场小微目标");
     if(row.registration_status==="inactive") reasons.push("登记注销或已停业");
-    if(["group","china_supplier"].includes(row.ownership)) reasons.push("集团或中国供应商");
+    if(row.market==="CN"||["group","china_supplier"].includes(row.ownership)) reasons.push("集团或中国供应商");
     if(row.role_status==="irrelevant") reasons.push("已核无关或买家不实");
     const gate=reasons.length?"EXCLUDE":peer?"PEER":qualification===100?"VERIFIED":"PENDING";
     const fit=Number(row.fit)||0, demand=Number(row.demand)||0;
-    const size=gate==="VERIFIED"?(employees!==null&&employees<10?25:22):gate==="PENDING"&&sizeSignal?15:0;
-    const priority=size+fit+demand+(Number(row.contact)||0)+(Number(row.activity)||0)+(Number(row.buyer_role)||0);
+    const size=gate==="VERIFIED"?(employees!==null&&employees<10?25:22):gate==="PENDING"?softSize:0;
+    const rolePoints=Number(row.buyer_role)||0;
+    const priority=size+fit+demand+(Number(row.contact)||0)+(Number(row.activity)||0)+(reExportChecked?rolePoints:Math.min(5,rolePoints));
     const segment=gate==="EXCLUDE"?"排除":gate==="PEER"?"同行":gate==="PENDING"?(priority>=45?"普通待核":"暂归档"):
         priority>=80&&fit>=15&&demand>=18?"优质买家":priority>=60?"普通线索":"暂归档";
     if(peer) reasons.push(factory?.label||"已标为同行或自营同类生产");
@@ -67,6 +82,7 @@ export function scoreLead(row) {
         if(!small) reasons.push("员工或小微规模");
         if(!marketCondition) reasons.push(au?"营业额":"经营范围");
         if(!buyer) reasons.push("买家角色");
+        if(!reExportChecked) reasons.push("实际转口证据");
     }
     const basis=row.contact_basis;
     const channel=row.contact_channel;
@@ -123,6 +139,7 @@ const inputFields = [
     "id","market","company_name","website","buyer_type","city","email","phone","source_url","source_date","source_version","checked_at","next_step","notes","stage","next_date",
     "legal_id","registration_status","registration_evidence","ownership","ownership_evidence","role_status",
     "employees_upper","employees_evidence","annual_revenue_aud_upper","revenue_evidence","local_size_status","trade_scope_evidence","size_signal",
+    "team_website","team_professional","team_directory","re_export_evidence",
     "fit","demand","contact","activity","buyer_role","contact_basis","contact_channel","permission_evidence","scope_match"
 ];
 export function normalizeLead(raw) {

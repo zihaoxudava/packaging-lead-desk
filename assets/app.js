@@ -630,12 +630,17 @@ function leadForm(seed={}){
     const roles={unknown:"未知",buyer:"已核采购角色",peer:"同行",irrelevant:"无关／不实"};
     const uae={unknown:"未知",micro_small:"已核小微",large:"已核不符合小微"};
     const buyerOpts=[["","请选择"],...values(labels)];
-    const qualification=group(input("登记状态","registration_status",optsOf(register))+input("法定登记号","legal_id")+
+    const qualification=info("澳洲 ABN 只核有效登记。员工和营收分别记录来源与日期。LinkedIn 档位只加小团队线索分。阿联酋贸易商另查实际转口记录。")+
+        group(input("登记状态","registration_status",optsOf(register))+input("法定登记号","legal_id")+
         input("登记证据","registration_evidence",{wide:true,kind:"textarea"})+input("独立性","ownership",optsOf(owners))+input("买家身份","role_status",optsOf(roles))+
-        input("独立归属证据","ownership_evidence",{wide:true,kind:"textarea"})+input("已核员工人数","employees_upper",{kind:"number"})+
-        input("至少两类小团队信号","size_signal",optsOf(yesNo))+input("员工或小微证据","employees_evidence",{kind:"textarea",wide:true})+
+        input("独立归属证据","ownership_evidence",{wide:true,kind:"textarea"})+input("有证据的实际员工人数","employees_upper",{kind:"number"})+
+        input("已有小团队信号","size_signal",optsOf(yesNo))+input("员工或小微证据","employees_evidence",{kind:"textarea",wide:true})+
+        input("官网团队页或自述","team_website",{placeholder:"网址／日期／事实"})+
+        input("LinkedIn 或公开职业资料","team_professional",{placeholder:"网址／日期／平台档位"})+
+        input("第三方目录或行业资料","team_directory",{placeholder:"网址／日期／事实"})+
         input("AU 年营收，澳元","annual_revenue_aud_upper",{kind:"number",market:"AU"})+input("AU 年营收证据","revenue_evidence",{market:"AU"})+
-        input("当地小微口径","local_size_status",{...optsOf(uae),market:"non-AU"})+input("当地经营范围证据","trade_scope_evidence",{market:"non-AU"}));
+        input("当地小微口径","local_size_status",{...optsOf(uae),market:"non-AU"})+input("当地经营范围证据","trade_scope_evidence",{market:"non-AU"})+
+        input("实际转口证据（转口商填写）","re_export_evidence",{kind:"textarea",wide:true,placeholder:"出口目的地、货类、时间及可追溯来源"}));
     const priority=group(Object.entries(pointOptions).map(([key,options])=>
         input(pointLabels[key],key,{options:options.map(([points,label])=>[points,points+" · "+label])})).join(""));
     const permission=group(input("授权类型","contact_basis",optsOf(basisLabels))+input("本次联系渠道","contact_channel",{options:[["","请选择"],...values(channelLabels)]})+
