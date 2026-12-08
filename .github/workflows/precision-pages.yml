@@ -51,7 +51,9 @@ jobs:
       - name: Discover and review a new cohort of buyer websites
         run: |
           node scripts/collect_watch_seeds.mjs "$RUNNER_TEMP/lead-watch-seeds.json"
-          python scripts/auto_watch.py "$RUNNER_TEMP/lead-watch-seeds.json" assets/auto-leads.json --resume-published
+          reuse=0
+          if [ "$GITHUB_EVENT_NAME" = push ]; then reuse=120; fi
+          python scripts/auto_watch.py "$RUNNER_TEMP/lead-watch-seeds.json" assets/auto-leads.json --resume-published --reuse-recent-minutes "$reuse"
           python scripts/refresh_customs.py
       - name: Assemble only public site files
         run: |

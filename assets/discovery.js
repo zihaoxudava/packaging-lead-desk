@@ -27,6 +27,7 @@ const key=(value)=>String(value??"").normalize("NFKC").toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const untrusted=(url)=>String(url??"").includes("://")?safeURL(url):safeURL(url?"https://"+url:"");
 const blockedSupplier=(name,website)=>words.heads.test(name)||groupEvidence(website)||
+    /^bloomex\b/i.test(name)||
     /\b(?:huhtam[aä]ki|acme printing\s*(?:&|and)\s*packaging|westrock|smurfit kappa|international paper|graphic packaging international|amcor|sonoco|mondi|the body shop|sanrio|pok[eé]mon center|7[\s-]eleven)\b|セブン[‐－-]?イレブン|日比谷花壇|アカチャンホンポ|^dan\s*[+-]\s*dan/i.test(name)||
     /(?:^|\.)(?:alibaba\.com|made-in-china\.com|1688\.com|aliexpress\.com|huhtamaki\.com|acmelk\.com|sej\.co\.jp|sanrio\.co\.jp|cn)$/.test(host(website));
 const mapTag=(value)=>typeof value==="string"?value.slice(0,600):"";

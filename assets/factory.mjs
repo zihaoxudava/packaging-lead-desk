@@ -8,7 +8,8 @@ const reviewedFactories = [
     {market:"FR",name:"Prestige Packaging Industries",domains:["prestige-industries.fr"],source:"https://prestige-industries.fr/fabricant-packaging-luxe/"},
     {market:"IN",name:"Gurgaon Packaging",domains:["gurgaonpackaging.com"],source:"https://www.gurgaonpackaging.com/about"}
 ];
-export const excludedGroups=["bockersandpony.com.au","elzit.com"];
+// Bloomex describes multiple national operations in its corporate profile.
+export const excludedGroups=["bockersandpony.com.au","elzit.com","bloomex.com.au","bloomex.ca","bloomex.co.nz","bloomex.com"];
 export function groupEvidence(website){
     const domain=hostname(website);
     return excludedGroups.some(value=>domain===value||domain.endsWith("."+value));

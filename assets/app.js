@@ -269,7 +269,7 @@ function discoveryRows(){
     const selected='<button class="button compact" type="button" id="add-chosen" data-action="add-chosen" '+(!discover.chosen.size?"disabled":"")+'>加入已选（'+discover.chosen.size+'）</button>';
     const subtitle=discover.demandOnly?"官网公告确认采购品类。资质、数量和截止日仍应以原帖为准。":
         "已合并来源、去重并筛除有同类自制信号的企业。剩余候选的外采身份待核。";
-    const heading='<div class="section-head discovery-head"><div><h2>'+ (discover.demandOnly?"符合官网采购条件 ":"发现 ")+filtered.length+' 家候选</h2><p class="record-meta">'+subtitle+'</p></div>'+selected+'</div>';
+    const heading='<div class="section-head discovery-head"><div><h2>'+ (discover.demandOnly?"符合官网采购条件 ":"发现 ")+filtered.length+' 条候选</h2><p class="record-meta">'+subtitle+'</p></div>'+selected+'</div>';
     const shown=filtered.slice(0,discover.limit).map(({row,audit})=>{
         const inDesk=data.leads.some(item=>item.id==="discovery-"+row.id||row.ids.some(id=>item.id==="discovery-"+id));
         const location=(cities[row.market]||[]).find(x=>x[0]===row.city);
@@ -459,7 +459,7 @@ function openRFQSource(key){
 function autoCandidates(){
     return (intel.auto?.leads||[]).filter(row=>inMarket(filters.smartMarket,row.market)&&
         (filters.smartAge!=="new"||recent(row.firstSeenAt,7))&&
-        !groupEvidence(row.website)&&!factoryEvidence({name:row.name,website:row.website,market:row.market}))
+        !groupEvidence(row.website)&&!/^bloomex\b/i.test(row.name)&&!factoryEvidence({name:row.name,website:row.website,market:row.market}))
         .sort((a,b)=>String(b.firstSeenAt||b.checkedAt).localeCompare(String(a.firstSeenAt||a.checkedAt)));
 }
 function autoRows(){

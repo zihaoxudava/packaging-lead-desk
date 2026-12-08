@@ -244,12 +244,26 @@ def main():
     cli.add_argument("seeds",type=Path)
     cli.add_argument("output",type=Path)
     cli.add_argument("--resume-published",action="store_true")
+    cli.add_argument("--reuse-recent-minutes",type=int,default=0)
     args=cli.parse_args()
     seeds=json.loads(args.seeds.read_text(encoding="utf-8"))
     previous=previous_public() if args.resume_published else {}
     if not previous and args.output.exists():
         previous=json.loads(args.output.read_text(encoding="utf-8"))
     now=datetime.now(timezone.utc)
+    try:
+        last_run=datetime.fromisoformat(previous.get("batch",{}).get("when",""))
+        recent=0 <= (now-last_run).total_seconds() < args.reuse_recent_minutes*60
+    except (ValueError,TypeError):
+        recent=False
+    if recent:
+        exclusions=set(seeds.get("exclusions",[]))
+        previous["leads"]=[row for row in previous["leads"] if row["host"] not in exclusions and not re.match(r"^bloomex\b",row["name"],flags=re.I)]
+        previous["directory"]=seeds.get("directory",{})
+        previous["releases"]=seeds.get("releases",[])
+        args.output.write_text(json.dumps(previous,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8",newline="\n")
+        print("Reused the recent website batch. No company websites were requested.")
+        return
     selected=choose(seeds["rows"],previous.get("checked",{}),now)
     with ThreadPoolExecutor(max_workers=7) as executor:
         audited=list(executor.map(read_company,selected))
