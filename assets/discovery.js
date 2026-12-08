@@ -111,6 +111,28 @@ export function directoryCandidates(payload,market,city,excluded) {
     });
 }
 const host=(url)=>{try{return new URL(url).hostname.replace(/^www\./i,"");}catch{return "";}};
+const sharedHosts=/(?:^|\.)(?:facebook\.com|instagram\.com|linkedin\.com|google\.com|linktr\.ee|wixsite\.com|wordpress\.com|weebly\.com|square\.site|carrd\.co|blogspot\.com)$/i;
+function evidenceCandidates({auto,shortlist,customs},market,city,excluded){
+    const rows=[];
+    const add=(row,source,proof,checked,detail)=>{
+        const website=safeURL(row.website);
+        const name=mapTag(row.name).split(/\s+[-|]\s+/)[0];
+        if(!website||!name||!inMarket(market,row.market)||city&&row.city!==city||!Object.hasOwn(labels,row.role)) return;
+        if(blockedSupplier(name,website)||excludeFactory({name,website,market:row.market},excluded)) return;
+        rows.push({id:source+"-"+(row.id||row.host),name,market:row.market,city:row.city||"",role:row.role,website,
+            detail:mapTag(detail),source,source_url:safeURL(proof?.url||website),sourceDate:proof?.posted||"",
+            checkedAt:checked||"",indexAddedAt:row.firstSeenAt||""});
+    };
+    for(const row of auto?.leads||[]){
+        if(!["fit","sourcing","request_review"].includes(row.state)||row.facts?.factory||row.facts?.group) continue;
+        const proof=row.facts?.procurement||row.facts?.sourcing||row.facts?.application;
+        add(row,"website",proof,row.checkedAt,proof?.excerpt||"已检查官网");
+    }
+    for(const row of shortlist?.companies||[]) add(row,"website",{url:row.profile,posted:row.posted},row.checked||shortlist.checked,row.fit);
+    for(const row of customs?.imports||[]) add({...row,website:row.contactUrl,role:inferRole(row.name,row.fit||"")||"niche_brand"},
+        "customs",{url:row.record},row.checked||customs.customsChecked,`历史进口：${row.months||""} · ${row.fit||""}`);
+    return rows;
+}
 function rank(row){
     const queryText=row.name+" "+row.category+" "+row.detail;
     const matched={corporate_gifts:15,promo_distributor:14,niche_brand:7,retail:4,packaging_importer:16,re_exporter:18};
@@ -118,20 +140,28 @@ function rank(row){
 }
 export function consolidate(rows,role,term,excluded=new Set()){
     const results=new Map();
-    for(const row of rows){
+    const ordered=[...rows].sort((a,b)=>Number(Boolean(b.website))-Number(Boolean(a.website)));
+    const locateName=new Map();
+    for(const row of ordered){
         const company=companyKey(row.market,row.name);
         if(excluded.has(company)) continue;
-        const id=company+"|"+row.city;
+        const domain=host(row.website);
+        const hasCompanyHost=domain&&!sharedHosts.test(domain);
+        const local=company+"|"+row.city;
+        const id=hasCompanyHost?row.market+"|"+domain:locateName.get(local)||local;
         const previous=results.get(id);
-        const evidenceDate={source:row.source,date:row.sourceDate||"",version:row.sourceVersion||"",checked:row.checkedAt||""};
+        const evidenceDate={source:row.source,date:row.sourceDate||"",version:row.sourceVersion||"",checked:row.checkedAt||"",url:row.source_url||""};
+        if(hasCompanyHost&&!locateName.has(local)) locateName.set(local,id);
         if(!previous){
             results.set(id,{...row,sources:[row.source],ids:[row.id],dateSources:[evidenceDate]});
         }else{
             previous.sources=[...new Set([...previous.sources,row.source])];
             previous.ids=[...new Set([...previous.ids,row.id])];
-            if(!previous.dateSources.some(item=>item.source===evidenceDate.source&&item.date===evidenceDate.date&&item.version===evidenceDate.version)) previous.dateSources.push(evidenceDate);
+            if(!previous.dateSources.some(item=>item.source===evidenceDate.source&&item.date===evidenceDate.date&&item.version===evidenceDate.version&&item.url===evidenceDate.url)) previous.dateSources.push(evidenceDate);
             if(!previous.indexAddedAt&&row.indexAddedAt)previous.indexAddedAt=row.indexAddedAt;
             if(!previous.website&&row.website) previous.website=row.website;
+            if(!previous.city&&row.city) previous.city=row.city;
+            if(!previous.category&&row.category) previous.category=row.category;
             if(!previous.address&&row.address) previous.address=row.address;
             if(!previous.source_url&&row.source_url) previous.source_url=row.source_url;
             if((previous.role==="retail"||previous.role==="niche_brand")&& !["retail","niche_brand"].includes(row.role)){
@@ -193,7 +223,7 @@ export function toLead(row){
         source_date:row.sourceDate||row.dateSources?.find(item=>item.date)?.date||"",
         source_version:row.sourceVersion||row.dateSources?.find(item=>item.version)?.version||"",
         checked_at:row.checkedAt||"",
-        notes:"自动发现 · "+(row.sources||[row.source]).map(x=>x==="osm"?"OpenStreetMap":"Overture Maps").join(" + ")+"。\n"+row.detail+
+        notes:"自动发现 · "+(row.sources||[row.source]).map(x=>({osm:"OpenStreetMap",overture:"Overture Maps",website:"官网证据",customs:"海关资料"})[x]||x).join(" + ")+"。\n"+row.detail+
             "。待核登记、规模、采购意图、企业归属和沟通授权。\n"+(row.address||"")
     };
 }
@@ -208,6 +238,7 @@ async function requestJSON(url,init,timeout){
     } finally { clearTimeout(timer); }
 }
 const cache=new Map();
+const failureReason=error=>error?.name==="AbortError"?"读取超时":String(error?.message||"连接失败").slice(0,120);
 const legacyIndex = [
     {file:"business-AU.json",markets:["AU"],label:"澳大利亚"},
     {file:"business-AE.json",markets:["AE"],label:"阿联酋"},
@@ -231,13 +262,19 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
             return {rows:osmCandidates(payload,market,mapCity,excluded).map(row=>({...row,checkedAt})),timestamp:payload.osm3s?.timestamp_osm_base};
         })
     ]):Promise.resolve([]);
-    const replies=await Promise.allSettled(files.map(file=>requestJSON(new URL("./"+file.file,import.meta.url),{cache:"no-store"},13000)));
+    const extra=[
+        {file:"auto-leads.json",key:"auto",source:"website",label:"自动核查"},
+        {file:"shortlist.json",key:"shortlist",source:"website",label:"重点复核"},
+        {file:"market-brief.json",key:"customs",source:"customs",label:"已核进口"},
+    ];
+    const read=file=>requestJSON(new URL("./"+file.file,import.meta.url),{cache:"no-store"},13000);
+    const [replies,supplemental]=await Promise.all([Promise.allSettled(files.map(read)),Promise.allSettled(extra.map(read))]);
     const notices=[];
     let raw=[];
     replies.forEach((response,i)=>{
         const file=files[i];
         if(response.status!=="fulfilled"){
-            notices.push({source:"overture",label:country?"":file.label,code:country?market:"",ok:false,count:0});
+            notices.push({source:"overture",label:country?"":file.label,code:country?market:"",ok:false,count:0,error:failureReason(response.reason)});
             return;
         }
         const payload=response.value;
@@ -245,6 +282,13 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
         const list=file.markets.filter(code=>inMarket(market,code)).flatMap(code=>directoryCandidates(payload,code,city,excluded)).map(row=>({...row,checkedAt}));
         raw=raw.concat(list);
         notices.push({source:"overture",label:country?"":file.label,code:country?market:"",ok:true,count:list.length,release:payload.release});
+    });
+    supplemental.forEach((response,i)=>{
+        const file=extra[i];
+        const ok=response.status==="fulfilled";
+        const rows=ok?evidenceCandidates({[file.key]:response.value},market,city,excluded):[];
+        raw=raw.concat(rows);
+        notices.push({source:file.source,label:file.label,ok,count:rows.length,timestamp:ok?(response.value.batch?.when||response.value.customsChecked||response.value.checked):"",error:ok?"":failureReason(response.reason)});
     });
     if(mapCity&&notices.some(item=>item.ok)){
         onIndex?.({rows:consolidate(raw,role,term,excluded),notices:[...notices,{source:"osm",code:market,city:mapCity,pending:true}],time:new Date().toISOString()});
@@ -254,7 +298,7 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
         const ok=map.status==="fulfilled";
         const mapData=ok?map.value:{rows:[]};
         raw=raw.concat(mapData.rows);
-        notices.push({source:"osm",code:market,city:mapCity,ok,count:mapData.rows.length,timestamp:mapData.timestamp});
+        notices.push({source:"osm",code:market,city:mapCity,ok,count:mapData.rows.length,timestamp:mapData.timestamp,error:ok?"":failureReason(map.reason)});
     }
     const value={raw,notices,excluded,time:new Date().toISOString()};
     if(notices.some(notice=>notice.ok)) cache.set(args,{at:Date.now(),value});

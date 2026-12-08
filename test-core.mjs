@@ -128,6 +128,19 @@ test("online sources consolidate and classify unverified trade candidates",()=>{
     assert.equal(consolidate([...dir,duplicate],"all","")[0].sources.length,2);
 });
 
+test("a company domain combines verified sources across aliases without merging social profiles",()=>{
+    const base={market:"AU",city:"Sydney",role:"corporate_gifts",category:"gift_shop",detail:"Gifting"};
+    const rows=consolidate([
+        {...base,id:"map",name:"Sample Gifts Pty Ltd",website:"https://sample.test",source:"osm"},
+        {...base,id:"official",city:"",name:"Sample Gifting",website:"https://www.sample.test/about",source:"website",source_url:"https://sample.test/services"},
+        {...base,id:"first",name:"One",website:"https://www.instagram.com/shop-one/",source:"overture"},
+        {...base,id:"second",name:"Two",website:"https://www.instagram.com/shop-two/",source:"overture"},
+    ],"all","");
+    assert.equal(rows.length,3);
+    assert.deepEqual(rows.find(row=>row.id==="map").sources,["osm","website"]);
+    assert.equal(rows.find(row=>row.id==="map").dateSources[1].url,"https://sample.test/services");
+});
+
 test("same-product factories are filtered using website, directory and map evidence",()=>{
     const excluded=new Set();
     const directory=directoryCandidates({results:[
