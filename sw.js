@@ -1,6 +1,7 @@
-const cacheName = "packaging-lead-desk-v11";
+const cacheName = "packaging-lead-desk-v12";
 const assets = ["./", "./index.html", "./manifest.webmanifest", "./assets/style.css", "./assets/app.js",
-    "./assets/core.mjs", "./assets/catalog.js", "./assets/discovery.js", "./assets/geography.mjs", "./assets/country-data.mjs", "./assets/world-index.mjs", "./assets/world-templates.mjs", "./assets/factory.mjs", "./assets/purchase.mjs", "./assets/purchase-evidence.json", "./assets/shortlist.json", "./assets/website-audit.json", "./assets/market-brief.json", "./assets/business-AU.json", "./assets/business-AE.json", "./assets/guide.html", "./assets/icon-192.png", "./assets/icon-512.png"];
+    "./assets/core.mjs", "./assets/catalog.js", "./assets/discovery.js", "./assets/geography.mjs", "./assets/country-data.mjs", "./assets/world-index.mjs", "./assets/world-templates.mjs", "./assets/factory.mjs", "./assets/purchase.mjs", "./assets/purchase-evidence.json", "./assets/shortlist.json", "./assets/website-audit.json", "./assets/market-brief.json", "./assets/business-AU.json", "./assets/business-AE.json", "./assets/guide.html", "./assets/icon-192.png", "./assets/icon-512.png",
+    "./assets/shop-scenes.mjs", "./assets/shop-prospects.json"];
 self.addEventListener("install", event => {
     event.waitUntil(caches.open(cacheName).then(async cache=>{
         await cache.addAll(assets);

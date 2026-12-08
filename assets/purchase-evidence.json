@@ -1,6 +1,19 @@
 {
-  "checked": "2026-12-07",
+  "checked": "2026-12-08",
   "official": [
+    {
+      "market": "ZA",
+      "name": "University of Fort Hare",
+      "host": "ufh.ac.za",
+      "url": "https://www.ufh.ac.za/bid/supply-and-delivery-of-gift-boxes",
+      "status": "closed",
+      "publicBuyer": true,
+      "item": "礼品盒供货公告",
+      "posted": "2026-11-26",
+      "deadline": "2026-12-03",
+      "checkedAt": "2026-12-08",
+      "summary": "南非大学官方采购，编号 RFQ 0113ZM2026。公开转载记录给出发布日期与截止日期，现已截止。规格及 EVA 未核。"
+    },
     {
       "market": "AU",
       "name": "A&M Packaging",
@@ -174,6 +187,51 @@
     }
   ],
   "platform": [
+    {
+      "platform": "TradeIndia",
+      "reference": "tradeindia-18750984",
+      "market": "IN",
+      "product": "定制亮膜纸板硬礼盒",
+      "quantity": "50 件",
+      "posted": "2026-12-03",
+      "checkedAt": "2026-12-08",
+      "addedAt": "2026-12-08",
+      "url": "https://www.tradeindia.com/buyoffer/18750984/Rigid-Gift-Box.html",
+      "listing": "https://www.tradeindia.com/TradeLeads/buy/Packaging-Paper/Packaging-Boxes/",
+      "specs": "孟买采购帖要求定制尺寸、亮膜。信息来自平台公开索引，当前是否仍收报价待核。",
+      "insert": "unspecified",
+      "buyer": "企业主体未公开"
+    },
+    {
+      "platform": "ExportHub",
+      "reference": "exporthub-baeeifff",
+      "market": "AU",
+      "product": "定制纸板硬盒",
+      "quantity": "平台目录列 810 件",
+      "posted": "",
+      "checkedAt": "2026-12-08",
+      "addedAt": "2026-12-08",
+      "url": "https://www.exporthub.com/rfq_detail.html?id=s%3A8%3A%22baeeifff%22%3B",
+      "listing": "https://www.exporthub.com/importers/rigid-boxes/",
+      "specs": "目录显示交付澳大利亚，要求定制硬盒。单帖访问受限。目录的发布日期在检索快照间可能变化，实际发布时间及截止日期待核。",
+      "insert": "unspecified",
+      "buyer": "主体待核，国别仅指交付地"
+    },
+    {
+      "platform": "ExportHub",
+      "reference": "exporthub-baeeifgf",
+      "market": "FR",
+      "product": "首饰用纸板硬礼盒",
+      "quantity": "平台目录列 390 件",
+      "posted": "",
+      "checkedAt": "2026-12-08",
+      "addedAt": "2026-12-08",
+      "url": "https://www.exporthub.com/rfq_detail.html?id=s%3A8%3A%22baeeifgf%22%3B",
+      "listing": "https://www.exporthub.com/importers/rigid-boxes/",
+      "specs": "目录显示交付法国，硬纸板首饰盒询价。单帖访问受限，实际发布时间、截止日期和买方规模待核。",
+      "insert": "unspecified",
+      "buyer": "主体待核，国别仅指交付地"
+    },
     {
       "platform": "TradeWheel",
       "reference": "1035233",

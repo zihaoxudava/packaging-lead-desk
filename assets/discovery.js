@@ -1,5 +1,6 @@
 import {safeURL,labels} from "./core.mjs";
 import {factoryEvidence,groupEvidence} from "./factory.mjs";
+import {matchesShopScene} from "./shop-scenes.mjs";
 
 import {cities,markets,inMarket,mapEndpoint} from "./geography.mjs";
 import worldIndex from "./world-index.mjs";
@@ -13,7 +14,7 @@ const words = {
     packaging:/\bpackaging\b|\bgift box|\bbox(?:es)? suppl|\bbox(?:es)? trading|verpackung|emballage|empaque|embalagem|包装|포장|パッケージ|تغليف|علب/i,
     corporate:/corporate gift|business gift|executive gift|custom gift|gift hamper|gifting|gift basket|cadeaux d.entreprise|werbegeschenk|regalos corporativos|brindes corporativos|企業ギフト|企业礼品|هدايا شركات|هدايا دعائية/i,
     promo:/promotional|brand(?:ed)? merchandise|custom merch|advertising gifts|هدايا ترويجية/i,
-    brand:/perfum|fragrance|oud|attar|cosmetics|skincare|jewell?ery|عطور|مجوهرات/i,
+    brand:/perfum|fragrance|oud|attar|cosmetics|skincare|jewell?ery|candle|chocolat(?:e|ier)|handmade soap|عطور|مجوهرات|شموع|شوكولاتة/i,
     gift:/gift|novelty|souvenir|hamper|geschenk|cadeau|regalo|presente|礼品|ギフト|선물|هدايا/i,
     box:/gift box|rigid box|presentation box|geschenkbox|coffret cadeau|caja(?:s)? de regalo|caixa de presente|礼盒|ギフトボックス|선물 상자|علبة هدايا|علب هدايا/i,
     irrelevant:/\b(?:tour packages?|package tours?|travel service|travel agent|travel agency|tour operator|holiday packages?)\b/i,
@@ -55,11 +56,11 @@ export function overpassQuery(market,city,role) {
     const tags={
         corporate_gifts:['["shop"="gift"]','["office"="company"]'],
         promo_distributor:['["office"="advertising_agency"]','["office"="company"]'],
-        niche_brand:['["shop"="perfumery"]','["shop"="cosmetics"]','["shop"="jewelry"]'],
+        niche_brand:['["shop"="perfumery"]','["shop"="cosmetics"]','["shop"="jewelry"]','["shop"="candles"]','["shop"="chocolate"]'],
         retail:['["shop"="gift"]'],
         packaging_importer:['["craft"="packaging"]','["shop"="wholesale"]','["office"="company"]'],
         re_exporter:['["shop"="wholesale"]','["office"="company"]'],
-        all:['["shop"="gift"]','["shop"="perfumery"]','["craft"="packaging"]']
+        all:['["shop"="gift"]','["shop"="perfumery"]','["shop"="candles"]','["shop"="chocolate"]','["craft"="packaging"]']
     };
     return "[out:json][timeout:8];("+districts.map(({bbox:[south,west,north,east]})=>{
         // One small city-center request keeps the public provider responsive.
@@ -111,8 +112,8 @@ export function directoryCandidates(payload,market,city,excluded) {
     });
 }
 const host=(url)=>{try{return new URL(url).hostname.replace(/^www\./i,"");}catch{return "";}};
-const sharedHosts=/(?:^|\.)(?:facebook\.com|instagram\.com|linkedin\.com|google\.com|linktr\.ee|wixsite\.com|wordpress\.com|weebly\.com|square\.site|carrd\.co|blogspot\.com)$/i;
-function evidenceCandidates({auto,shortlist,customs},market,city,excluded){
+const sharedHosts=/(?:^|\.)(?:facebook\.com|instagram\.com|linkedin\.com|google\.com|linktr\.ee|wixsite\.com|wordpress\.com|weebly\.com|square\.site|carrd\.co|blogspot\.com|etsy\.com|amazon\.com|ebay\.com|tiktok\.com|yelp\.com|tripadvisor\.com|bdazzil\.ae)$/i;
+function evidenceCandidates({auto,shortlist,customs,shops},market,city,excluded){
     const rows=[];
     const add=(row,source,proof,checked,detail)=>{
         const website=safeURL(row.website);
@@ -129,6 +130,12 @@ function evidenceCandidates({auto,shortlist,customs},market,city,excluded){
         add(row,"website",proof,row.checkedAt,proof?.excerpt||"已检查官网");
     }
     for(const row of shortlist?.companies||[]) add(row,"website",{url:row.profile,posted:row.posted},row.checked||shortlist.checked,row.fit);
+    for(const row of shops?.shops||[]){
+        const site=host(row.website);
+        const original=rows.length;
+        add({...row,host:site,role:row.scene==="gifting"?"corporate_gifts":"niche_brand"},"website",{url:row.website},shops.checked,row.evidence);
+        if(rows.length>original) rows.at(-1).shopScene=row.scene;
+    }
     for(const row of customs?.imports||[]) add({...row,website:row.contactUrl,role:inferRole(row.name,row.fit||"")||"niche_brand"},
         "customs",{url:row.record},row.checked||customs.customsChecked,`历史进口：${row.months||""} · ${row.fit||""}`);
     return rows;
@@ -162,6 +169,7 @@ export function consolidate(rows,role,term,excluded=new Set()){
             if(!previous.website&&row.website) previous.website=row.website;
             if(!previous.city&&row.city) previous.city=row.city;
             if(!previous.category&&row.category) previous.category=row.category;
+            if(row.shopScene){previous.shopScene=row.shopScene;previous.detail=row.detail;}
             if(!previous.address&&row.address) previous.address=row.address;
             if(!previous.source_url&&row.source_url) previous.source_url=row.source_url;
             if((previous.role==="retail"||previous.role==="niche_brand")&& !["retail","niche_brand"].includes(row.role)){
@@ -239,16 +247,23 @@ async function requestJSON(url,init,timeout){
 }
 const cache=new Map();
 const failureReason=error=>error?.name==="AbortError"?"读取超时":String(error?.message||"连接失败").slice(0,120);
+function independentRows(rows,scene) {
+    if(!scene)return rows;
+    return rows.filter(row=>row.website&&!sharedHosts.test(host(row.website))&&
+        ["niche_brand","corporate_gifts","retail"].includes(row.role)&&
+        (row.shopScene?scene==="all"||row.shopScene===scene:
+            matchesShopScene(scene,[row.name,row.category,row.detail].join(" ").replaceAll("_"," "))));
+}
 const legacyIndex = [
     {file:"business-AU.json",markets:["AU"],label:"澳大利亚"},
     {file:"business-AE.json",markets:["AE"],label:"阿联酋"},
 ];
-export async function searchBusinesses({market,city,role,term},onIndex) {
+export async function searchBusinesses({market,city,role,term,scene},onIndex) {
     if(market==="CN") return {rows:[],notices:[]};
     const args=[market,city,role].join("|");
     const cached=cache.get(args);
     if(cached&&Date.now()-cached.at<2*60*1000){
-        return {...cached.value,rows:consolidate(cached.value.raw,role,term,cached.value.excluded),reused:true};
+        return {...cached.value,rows:independentRows(consolidate(cached.value.raw,role,term,cached.value.excluded),scene),reused:true};
     }
     const files=[...legacyIndex,...worldIndex].filter(file=>file.markets.some(code=>inMarket(market,code)));
     const country=Object.hasOwn(markets,market);
@@ -266,6 +281,7 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
         {file:"auto-leads.json",key:"auto",source:"website",label:"自动核查"},
         {file:"shortlist.json",key:"shortlist",source:"website",label:"重点复核"},
         {file:"market-brief.json",key:"customs",source:"customs",label:"已核进口"},
+        {file:"shop-prospects.json",key:"shops",source:"website",label:"独立站小商家"},
     ];
     const read=file=>requestJSON(new URL("./"+file.file,import.meta.url),{cache:"no-store"},13000);
     const [replies,supplemental]=await Promise.all([Promise.allSettled(files.map(read)),Promise.allSettled(extra.map(read))]);
@@ -291,7 +307,7 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
         notices.push({source:file.source,label:file.label,ok,count:rows.length,timestamp:ok?(response.value.batch?.when||response.value.customsChecked||response.value.checked):"",error:ok?"":failureReason(response.reason)});
     });
     if(mapCity&&notices.some(item=>item.ok)){
-        onIndex?.({rows:consolidate(raw,role,term,excluded),notices:[...notices,{source:"osm",code:market,city:mapCity,pending:true}],time:new Date().toISOString()});
+        onIndex?.({rows:independentRows(consolidate(raw,role,term,excluded),scene),notices:[...notices,{source:"osm",code:market,city:mapCity,pending:true}],time:new Date().toISOString()});
     }
     const [map]=await mapSearch;
     if(map){
@@ -302,5 +318,5 @@ export async function searchBusinesses({market,city,role,term},onIndex) {
     }
     const value={raw,notices,excluded,time:new Date().toISOString()};
     if(notices.some(notice=>notice.ok)) cache.set(args,{at:Date.now(),value});
-    return {...value,rows:consolidate(raw,role,term,excluded),reused:false};
+    return {...value,rows:independentRows(consolidate(raw,role,term,excluded),scene),reused:false};
 }

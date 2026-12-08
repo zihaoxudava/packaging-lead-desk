@@ -1,0 +1,22 @@
+{
+  "checked": "2026-12-08",
+  "shops": [
+    {"name":"GENERICS Urban Apothecary","market":"AU","city":"Perth","scene":"candles","website":"https://www.genericseshop.com/","size":"官网自述家族经营，在珀斯工作室小批量制作。员工、营收待核。","evidence":"官网有双蜡烛联名套装和礼盒。","suggestion":"从双罐联名做烫金天地盖或磁吸盒，确认罐径及内托材质。"},
+    {"name":"Yearn Chocolates","market":"AU","city":"Melbourne","scene":"chocolate","website":"https://www.yearnchocolates.com.au/","size":"官网展示墨尔本小批手工制作。法体、员工和营收待核。","evidence":"官网销售四枚装巧克力，并做企业、婚礼及活动定制。","suggestion":"从四格小礼盒或企业活动款切入，考虑与食品隔离的内托。"},
+    {"name":"Chocolat Philippe","market":"AU","city":"Sydney","scene":"chocolate","website":"https://chocolatphilippe.com/shop","size":"官网自述是悉尼小型巧克力制作者。员工和营收待核。","evidence":"销售季节巧克力礼盒，另有按月更新的订阅选品。","suggestion":"询问节日款及订阅款是否共用尺寸，建议少量试样、通用内格加季节纸套。"},
+    {"name":"Torode Xocolatl","market":"AU","city":"Melbourne","scene":"chocolate","website":"https://torodexocolatl.com.au/products/16-piece-chocolate-box","size":"官网披露墨尔本手工小批量制作。员工与营收待核。","evidence":"官网有十六粒精选巧克力礼盒。","suggestion":"切入十六格定制外盒，内托按食品接触要求独立确认。"},
+    {"name":"RISE The Candle Studio","market":"AU","city":"Perth","scene":"candles","website":"https://risethecandlestudio.com.au/products/copy-of-scented-candle-travel-tin-gift-packs","size":"官网显示按单手作且支持 Balcatta 自提。员工、营收待核。","evidence":"四款罐装蜡烛组成节日礼盒。此次核对产品页显示售罄。","suggestion":"可谈下一季四罐礼盒，以原罐尺寸做盒样和卡位。"},
+    {"name":"Little Blossom Gifts","market":"AU","city":"Melbourne","scene":"gifting","website":"https://littleblossomgifts.com.au/about-us/","size":"官网自述为墨尔本小商家，手工打包并小批制蜡烛。员工及营收待核。","evidence":"做宝宝礼、婚礼、教师礼及企业礼篮，接受批发合作。","suggestion":"先报价企业礼篮通用盒尺寸，按系列替换印刷纸套。"},
+    {"name":"Dello Mano","market":"AU","city":"Brisbane","scene":"gifting","website":"https://www.dellomano.com.au/pages/corporate-gifts-australia","size":"官网自述澳洲家族经营，具体规模待核。","evidence":"品牌布朗尼礼盒、企业礼赠及礼篮。","suggestion":"从企业联名礼盒入手，先问外盒批量和现有供应安排。"},
+    {"name":"Frankly My Dear","market":"AU","scene":"jewellery","website":"https://www.franklymydearstore.com/","size":"官网展示手工首饰和门店服务，规模待核。","evidence":"官网提供附加礼盒和首饰刻字。","suggestion":"轻量首饰礼盒可做烫金，设计兼容耳饰与项链的双用途内托。"},
+    {"name":"Little Harvest Box","market":"AU","scene":"gifting","website":"https://littleharvestbox.com.au/","size":"官网展示精品礼赠服务及小单承接，员工和营收待核。","evidence":"提供企业礼品组合、定制标签及配送。","suggestion":"询问企业项目的标准盒型、可复用内格和小批定制节奏。"},
+    {"name":"pluto. deco","market":"AE","city":"Dubai","scene":"candles","website":"https://www.plutodeco.com/collections/candle-gift-sets","profile":"https://www.plutodeco.com/pages/about-pluto","size":"官网披露在迪拜工作室小批量手工灌装。员工及营业额待核。","evidence":"官网有多种蜡烛套装和联名礼盒。部分套装显示售罄。","suggestion":"切入多罐蜡烛联名礼盒，重罐优先核算内托缓冲与外运。"},
+    {"name":"LUYUK","market":"AE","city":"Dubai","scene":"fragrance","website":"https://www.luyuk.com/en-ae","size":"官网创始人明确自述小规模直销，列出三款核心香水。员工、营收待核。","evidence":"独立站展示试香套装及三香礼盒。","suggestion":"可从试香小样盒及三瓶套装入手，按瓶型设计内托。"},
+    {"name":"Kheir Fragrance House","market":"AE","city":"Dubai","scene":"fragrance","website":"https://kheirfragrances.com/","size":"迪拜创立，官网有创始人资料。规模和采购归属待核。","evidence":"官网有迷你试香套装和节日限量香水。","suggestion":"优先问节日盒和小样礼盒供应周期，可报价烫金及可替换内托。"},
+    {"name":"Chocobrosia","market":"AE","city":"Dubai","scene":"chocolate","website":"https://www.choco-brosia.com/our-story","size":"官网自述迪拜小批量手工制作。法体、团队人数待核。","evidence":"销售高档巧克力礼盒、企业礼赠及礼篮。","suggestion":"比较节日礼盒外壳和可换内托的组合，先确认盒体是否外购。"},
+    {"name":"SNA’AP & Co","market":"AE","city":"Dubai","scene":"chocolate","website":"https://snaapandco.com/","size":"官网披露迪拜创立、与本地巧克力生产者合作并有小批发售。团队和营收待核。","evidence":"官网展示六块城市主题巧克力签名礼盒。","suggestion":"切入城市系列烫金礼盒，可按季节更换外裱或纸套。"},
+    {"name":"Light of Sakina","market":"AE","city":"Dubai","scene":"candles","website":"https://www.lightofsakina.com/scent-of-medina","size":"官网展示迪拜业务和手工香氛产品，团队和营收待核。","evidence":"Scent of Medina 系列有三罐组合礼盒。","suggestion":"可提三罐礼盒的内托复用设计，先问跨系列是否统一罐型。"},
+    {"name":"Jam & Bottle","market":"GB","city":"Grantham","scene":"fragrance","website":"https://www.jamandbottle.com/","size":"官网显示创始人和林肯郡工作室，自述小批生产。规模待核。","evidence":"三支 10ml 香氛放在黑色礼盒内出售。","suggestion":"可提供三瓶内托和黑色烫印翻盖盒，确认玻璃瓶防震要求。"},
+    {"name":"Lavender Backyard Garden","market":"NZ","city":"Waikato","scene":"beauty","website":"https://www.lavenderbackyard.co.nz/products/lavender-dream-perfume-gift-set","size":"官网显示怀卡托农场小批量制作和发货。员工、营收待核。","evidence":"有组合滚珠香氛、香包和小礼品的薰衣草礼盒。","suggestion":"切入跨品项纸盒，先核现有内格、补货计划及节日礼赠数量。"}
+  ]
+}

@@ -7,6 +7,7 @@ import {cities, inMarket, scopeChoices} from "./assets/geography.mjs";
 import {globalSearchTemplates} from "./assets/world-templates.mjs";
 import {factoryEvidence,withFactorySearchExclusions} from "./assets/factory.mjs";
 import worldIndex from "./assets/world-index.mjs";
+import {shopScenes,shopSearchLinks,matchesShopScene} from "./assets/shop-scenes.mjs";
 
 test("global search supports local leads, custom gift box queries and the correct regional scope",()=>{
     assert.ok(scopeChoices().length>=247);
@@ -31,6 +32,18 @@ test("public RFQs preserve source and distinguish acceptable EVA from required E
     assert.equal(sweden.insert,"eva_option");
     assert.equal(normalizeRFQ(platformToRFQ(sweden)).source_url,sweden.url);
     assert.equal(dataset.platform.find(rfq=>rfq.reference==="755107").insert,"eva");
+});
+
+test("small-shop discovery preserves distinct product evidence and adds query exclusions",async()=>{
+    const dataset=JSON.parse(await readFile(new URL("./assets/shop-prospects.json",import.meta.url),"utf8"));
+    assert.equal(dataset.shops.length,17);
+    assert.equal(new Set(dataset.shops.map(row=>new URL(row.website).hostname.replace(/^www\./,""))).size,dataset.shops.length);
+    assert.ok(dataset.shops.every(row=>shopScenes[row.scene]&&row.size&&row.evidence&&row.suggestion));
+    const searches=shopSearchLinks("candles","United Arab Emirates",catalog.negatives);
+    assert.match(new URL(searches[0][1]).searchParams.get("q"),/"hand poured".*"United Arab Emirates".*-alibaba/);
+    assert.match(new URL(searches[1][1]).searchParams.get("q"),/NOT "packaging manufacturer"/);
+    assert.equal(matchesShopScene("candles","small batch candle studio"),true);
+    assert.equal(matchesShopScene("candles","chocolate shop"),false);
 });
 const qualified={
     market:"AU",company_name:"Example Fragrance",website:"https://example.com/",
