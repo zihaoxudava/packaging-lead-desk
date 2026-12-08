@@ -257,6 +257,7 @@ function discoveryRows(){
     const official=evidenceFeed.record?.official||[];
     const matching=rows.map(row=>({row,audit:auditFor(row,official)}));
     const checkedCount=new Set(matching.filter(({audit})=>audit&&audit.status!=="unavailable").map(({audit})=>audit.host)).size;
+    const buyingCount=matching.filter(({audit})=>officialOpen(audit)).length;
     const filtered=matching.filter(({row,audit})=>(!discover.demandOnly||officialOpen(audit))&&(!discover.newOnly||recent(row.indexAddedAt,7)));
     const tools=demandToolbar(checkedCount);
     const bill=notices.map(note=>{
@@ -265,7 +266,8 @@ function discoveryRows(){
             (note.pending?"：查询中":note.ok?(note.release?" "+note.release:note.timestamp?" "+note.timestamp.slice(0,10):" 即时查询")+"：返回 "+note.count+" 条":"："+(note.error||"暂不可用"));
         return badge(text,note.ok?"good":note.pending?"":"warn");
     }).join(" ");
-    const sourceLine='<div class="discovery-status"><div class="actions">'+bill+'</div>'+
+    const sourceLine='<div class="discovery-status"><div class="actions" aria-label="本轮搜索结果">'+badge('企业候选 '+rows.length)+
+        badge('官网明确采购 '+buyingCount,'good')+badge('官网已核查 '+checkedCount)+'</div><div class="actions">'+bill+'</div>'+
         '<p class="muted"><a href="'+sourceLinks.osm+'" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="'+sourceLinks.overture+'" target="_blank" rel="noopener noreferrer">© Overture Maps Foundation 及数据提供者</a>'+
         (report.reused?" · 复用既有结果":"")+'</p>'+dateMeta([["本次来源读取",report.time]])+'</div>';
     if(!notices.some(n=>n.ok)) return sourceLine+empty("所选数据源暂时不可用","可以换一个重点城市稍后重试。稍后恢复前，指令库仍可用于补查。");
@@ -315,7 +317,7 @@ function discoveryPage(){
         '<button type="submit" class="button discovery-submit" '+(discover.busy?"disabled":"")+'>'+(discover.busy?"正在联网…":"自动搜索客户")+'</button></form>'+
         '<details class="section"><summary>各渠道覆盖范围</summary><ul>'+
         '<li>自动查：Overture 企业目录、所选重点城市的 OpenStreetMap、已核官网和精选历史进口。</li>'+
-        '<li>单独看：'+action("public-rfq","公开采购询价","button secondary compact")+' <a href="#signals">已收录的展会和海关资料</a>。匿名询价保留原帖，买方主体待核。</li>'+
+        '<li>单独看：'+action("public-rfq","公开采购询价","button secondary compact")+' <a href="#signals">已收录的展会、商会和海关资料</a>。匿名询价保留原帖，买方主体待核。</li>'+
         '<li>原站补查：Google、Bing、商业黄页、平台、公开社媒与商会。可用本页上方的指令库、跨平台和站内词。</li>'+
         '<li>需要授权：登录后的社媒、WhatsApp 群组、付费贸易与联系人数据库。</li></ul></details></section>'+
         '<section id="rows" aria-live="polite">'+discoveryRows()+'</section>';
