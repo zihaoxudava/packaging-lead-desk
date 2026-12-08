@@ -13,10 +13,10 @@ const view=$("#view");
 const panel=$("#panel");
 const storeKey="packaging-lead-desk-2026-v1";
 const routes={
-    smart:["◎","自动获客"],shops:["◇","独立站小商家"],rfq:["▤","采购需求"],signals:["◇","展会与海关"],leads:["▦","已存线索"],
+    smart:["◎","自动获客"],shops:["◇","独立站小商家"],rfq:["▤","采购需求"],signals:["◇","展会商会与海关"],leads:["▦","已存线索"],
     search:["⌕","补充搜索"],home:["▦","总览"],guide:["◇","使用手册"]
 };
-const defaults={market:"US",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public",rfqInsert:"all",rfqAge:"all",rfqSource:"all",smartMarket:"all",smartType:"auto",smartAge:"all",signalTab:"markets",shopMarket:"all",shopScene:"all"};
+const defaults={market:"US",leadMarket:"all",leadStage:"all",leadText:"",searchKind:"live",engine:"all",buyer:"all",term:"",rfqMarket:"all",rfqText:"",rfqTab:"public",rfqInsert:"all",rfqAge:"all",rfqSource:"all",smartMarket:"all",smartType:"auto",smartAge:"all",signalTab:"markets",signalMarket:"all",shopMarket:"all",shopScene:"all"};
 const rfqStates={verify:"待核",open:"确认开放",quoted:"已报价",closed:"已归档"};
 const gateLabels={PENDING:"待核",VERIFIED:"已核合格",EXCLUDE:"排除",PEER:"同行"};
 const pointLabels={fit:"行业匹配",demand:"采购需求",contact:"联系完整",activity:"经营活跃",buyer_role:"采购角色"};
@@ -525,21 +525,35 @@ async function loadSignals(){
     catch{intel.market=null;}
     finally{intel.marketLoading=false;if(route==="signals") refreshRows();}
 }
+const signalTabs=[["markets","近期展会"],["associations","商会与协会"],["customs","海关线索"]];
+const signalList=rows=>(rows||[]).filter(row=>inMarket(filters.signalMarket,row.market));
+function signalSources(rows){
+    return '<div class="search-body">'+rows.map(row=>'<article class="card trade-card"><div class="result-kind">'+marketBadge(row.market)+
+        badge(row.access)+'</div><h3>'+external(row.url,row.name,"company-btn")+'</h3><p>'+esc(row.fit)+'</p>'+dateMeta([["入口核对",row.checked]])+
+        '<div class="actions">'+external(row.url,"打开来源")+'</div></article>').join("")+'</div>';
+}
 function signalRows(){
     if(!intel.market) return empty(intel.marketLoading?"正在读取市场资料":"市场资料暂未加载","可重新加载展会与海关线索。",action("load-signals","重试"));
-    const {exhibitions,imports,checked}=intel.market;
+    const {exhibitions,imports,associations,customsSources,checked}=intel.market;
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai"}).format(new Date());
     if(filters.signalTab==="markets"){
-        const coming=exhibitions.filter(event=>event.end>=today).sort((a,b)=>a.start.localeCompare(b.start));
-        return '<p class="result-count">'+coming.length+' 场即将举行 · 主办方日期核查 '+esc(checked)+'</p>'+
+        const coming=signalList(exhibitions).filter(event=>event.end?event.end>=today:event.year>=Number(today.slice(0,4)))
+            .sort((a,b)=>(a.start||`${a.year}-12-31`).localeCompare(b.start||`${b.year}-12-31`));
+        if(!coming.length)return empty("当前市场暂无展会资料","可切换市场查看已核对的主办方信息。");
+        return '<p class="result-count">'+coming.length+' 场展会 · 含日期待确认</p>'+
             '<div class="search-body">'+coming.map(event=>'<article class="card trade-card"><div class="result-kind">'+marketBadge(event.market)+
-                '<span>'+esc(event.city)+'</span></div><h3>'+external(event.official,event.name,"company-btn")+'</h3><p class="trade-date">'+esc(event.start)+' 至 '+esc(event.end)+'</p>'+
+                '<span>'+esc(event.city)+'</span></div><h3>'+external(event.official,event.name,"company-btn")+'</h3><p class="trade-date">'+esc(event.timing||`${event.start} 至 ${event.end}`)+'</p>'+
                 '<p>'+esc(event.fit)+'</p>'+dateMeta([["主办方核验",event.checked||checked]])+'<div class="actions">'+external(event.official,"展会官网")+
                 external(event.directory,event.directoryLabel)+'</div></article>').join("")+'</div>';
     }
-    return '<p class="result-count">'+imports.length+' 家英国进口企业 · HMRC 48195000 · 核对 '+esc(intel.market.customsChecked||checked)+' · 当前采购待核</p>'+
-        '<div class="search-body">'+imports.map(row=>'<article class="card trade-card"><div class="result-kind">'+marketBadge(row.market)+
-            badge("历史进口记录","good")+'</div><h3>'+external(row.record,row.name,"company-btn")+'</h3><p class="trade-date">'+esc(row.months)+'</p>'+
+    if(filters.signalTab==='associations'){
+        const rows=signalList(associations);
+        return rows.length?signalSources(rows):empty("当前市场暂无商会入口","切换市场可查看澳洲和阿联酋来源。");
+    }
+    const rows=signalList(imports);
+    return signalSources(signalList(customsSources))+'<p class="result-count">'+(rows.length?rows.length+' 家有历史进口记录的企业 · 当前采购待核':'当前市场暂无企业级进口记录。')+'</p>'+
+        '<div class="search-body">'+rows.map(row=>'<article class="card trade-card"><div class="result-kind">'+marketBadge(row.market)+
+            badge("历史进口记录","good")+'</div><h3>'+external(row.contactUrl,row.name,"company-btn")+'</h3><p class="trade-date">'+esc(row.months)+' · 商品编码 '+esc(row.code)+'</p>'+
             '<p>'+esc(row.fit)+'</p><p class="company-contact">'+esc(row.contact)+'</p><p class="record-meta">'+esc(row.contactType)+
             ' · 触达依据待核</p>'+dateMeta([["海关记录核验",row.checked||intel.market.customsChecked||checked]])+'<div class="actions">'+external(row.contactUrl,"官网联系方式")+
             external(row.record,"海关原始记录")+'</div><details><summary>主体与商品依据</summary><div class="details-body"><p>'+esc(row.status)+
@@ -548,8 +562,8 @@ function signalRows(){
             external(row.personUrl,"公开人员出处")+'</div></div></details></article>').join("")+'</div>';
 }
 function signals(){
-    return header("展会与海关","看主办方日期与展商入口，按进口记录核对公司公开联系方式。")+
-        tabs("signalTab",[["markets","近期展会"],["customs","海关线索"]])+'<div id="rows" aria-live="polite">'+signalRows()+'</div>';
+    return header("展会、商会与海关","按市场看主办方日期、商会入口和有原始记录的历史进口企业。")+
+        tabs("signalTab",signalTabs)+controls([filterSelect("signalMarket",scopeChoices(),"展会商会与海关市场")])+'<div id="rows" aria-live="polite">'+signalRows()+'</div>';
 }
 function smart(){
     return '<section class="workbench-hero"><div><h1>每天自动找礼品盒买家</h1><p>发现企业、核查官网、排除生产同行。打开就能看最新结果。</p></div>'+
@@ -638,6 +652,11 @@ function routing(){
     const [hash,query]=location.hash.slice(1).split("?");
     route=Object.hasOwn(routes,hash)?hash:"smart";
     const params=new URLSearchParams(query);
+    if(route==='signals'&&query){
+        const tab=params.get('tab'),market=params.get('market');
+        if(signalTabs.some(([id])=>id===tab))filters.signalTab=tab;
+        if(scopeChoices().some(([id])=>id===market))filters.signalMarket=market;
+    }
     const liveMarket=params.get("run");
     if(route==="search"&&liveMarket&&!discover.busy&&scopeChoices().some(([id])=>id===liveMarket)){
         filters.searchKind="live";

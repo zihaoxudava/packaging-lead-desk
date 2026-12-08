@@ -1,5 +1,16 @@
 {
   "checked": "2026-12-07",
+  "associations": [
+    {"id":"appa","name":"APPA · 澳洲促销品协会","market":"AU","access":"公开会员查询入口","fit":"按分销商或公司名查找促销品服务商。筛掉自有纸盒产线，再核实规模和礼盒应用。","url":"https://www.appa.com.au/membership/find-an-appa-member","checked":"2026-12-08"},
+    {"id":"agha","name":"AGHA · 澳洲礼品及家居协会","market":"AU","access":"公开行业活动入口","fit":"通过协会的礼品展和展商入口找独立礼品、香氛及家居品牌。名录以当届开放状态为准。","url":"https://agha.com.au/agha-events-exhibitions/","checked":"2026-12-08"},
+    {"id":"dubai-chambers","name":"Dubai Chambers · 迪拜商会","market":"AE","access":"公开行业小组名单","fit":"先看香水与化妆品、零售及包装行业小组，再查各公司官网。该页列出行业小组与商会。","url":"https://www.dubaichambers.com/en/web/dubai-chamber-of-commerce-1/business-groups-business-councils-listing","checked":"2026-12-08"},
+    {"id":"abc-dubai","name":"Australian Business Council Dubai · 澳洲迪拜商会","market":"AE","access":"会员登录后可见","fit":"会员名录需要该商会授权。现可通过官方网站确认名录入口。","url":"https://www.abcduae.com/membership-directory/corporate","checked":"2026-12-08"}
+  ],
+  "customsSources": [
+    {"id":"hmrc","name":"HMRC · 英国贸易企业查询","market":"GB","access":"公开企业级贸易记录","fit":"支持按企业和商品编码查询。下面线索覆盖已核对的历史进口，当前采购待核。","url":"https://www.uktradeinfo.com/search/traders/?commodities=48195000","checked":"2026-12-08"},
+    {"id":"abf","name":"ABF · 澳洲边境管理局","market":"AU","access":"企业申报需授权","fit":"ICS 企业级申报信息限有适用授权的人员。当前澳洲未接入企业级海关记录。","url":"https://www.abf.gov.au/help-and-support/ics/integrated-cargo-system-%28ics%29/using-the-ics/accessing-ics-information","checked":"2026-12-08"},
+    {"id":"dubai-customs","name":"Dubai Customs · 迪拜海关","market":"AE","access":"公开汇总贸易统计","fit":"用于了解商品贸易规模及转口趋势。当前阿联酋未接入企业级海关记录。","url":"https://www.dubaicustoms.gov.ae/en/OpenData/Pages/TradeStats.aspx","checked":"2026-12-08"}
+  ],
   "exhibitions": [
     {
       "id": "ambiente",
@@ -78,12 +89,26 @@
       "name": "Gifts & Lifestyle Middle East · 迪拜礼品展",
       "market": "AE",
       "city": "迪拜",
-      "start": "2027-09-28",
-      "end": "2027-09-30",
+      "timing": "2027 年，具体日期待主办方确认",
+      "year": 2027,
+      "checked": "2026-12-08",
       "fit": "查企业礼品和区域批发贸易商。名录入口需确认届次与参展状态。",
+      "official": "https://gifts-lifestyle-middle-east.ae.messefrankfurt.com/dubai/en.html",
+      "directory": "",
+      "directoryLabel": ""
+    },
+    {
+      "id": "beautyworld-dubai",
+      "name": "Beautyworld Dubai · 迪拜美妆香水展",
+      "market": "AE",
+      "city": "迪拜",
+      "start": "2027-10-19",
+      "end": "2027-10-21",
+      "checked": "2026-12-08",
+      "fit": "优先看独立香水与美妆礼品品牌、当地分销商及可佐证的转口贸易商。",
       "official": "https://ae.messefrankfurt.com/dubai/en/events-and-exhibitions.html",
-      "directory": "https://exhibitor.giftslifestyleme.com/",
-      "directoryLabel": "展商目录入口"
+      "directory": "",
+      "directoryLabel": ""
     }
   ],
   "imports": [
